@@ -29,8 +29,17 @@ export class ClippyStack extends Stack {
 
     // The Runtime assumes this role. Everything Clippy does on AWS at runtime needs a permission here.
     const runtimeRole = new iam.Role(this, "RuntimeRole", { assumedBy: agentCoreService });
-    // TODO(assignment-1): Clippy runs, but which AWS service does he call to think of an answer?
-    // Clippy gets no permission for that yet. Read the Runtime logs in CloudWatch to find the exact action.
+
+    // Allows Clippy to stream answers from the model. The model ID is a cross-Region inference profile
+    // (eu.amazon.nova-pro-v1:0), which can route to the foundation model in several EU Regions.
+    const bedrockPolicy = new iam.PolicyStatement({
+      actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+      resources: [
+        `arn:aws:bedrock:${this.region}:${this.account}:inference-profile/${props.bedrockModelId}`,
+        `arn:aws:bedrock:*::foundation-model/${props.bedrockModelId.replace(/^(eu|us|apac|global)\./, "")}`,
+      ],
+    });
+    // TODO(assignment-1): Clippy runs, but he is not allowed to think yet. Check the Runtime logs in CloudWatch.
 
     const artifact = new assets.Asset(this, "RuntimeCode", {
       path: join(process.cwd(), "build", "agent"),
