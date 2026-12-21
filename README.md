@@ -9,5 +9,5 @@ infra/            AWS CDK: what is deployed to AWS
 services/agent/   Clippy: the agent that runs inside AgentCore Runtime
 ```
 
-Stuck? Ask your own AI assistant. It is instructed to coach you, not to solve the
-assignment for you.
+Stuck? Ask your own AI assistant. It gives hints until you can explain the problem
+yourself, and then helps you write the fix.
