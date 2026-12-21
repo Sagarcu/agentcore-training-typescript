@@ -1,59 +1,62 @@
 # Assignment 1: AgentCore Runtime
 
-**Time:** 15 minutes · **Work in pairs** · **Branch:** `assignment-1`
+Clippy Ultra only runs on a laptop. Take him to production on AgentCore Runtime.
 
-## The story
+## Task 1: Log in to AWS
 
-Management found a way to replace us: **Clippy Ultra**, an AI agent that solves our
-tickets. There is one catch: Clippy only runs on a laptop. Your job is to take him
-to production on **AgentCore Runtime**.
+Install **Node.js 22.18+**, **Git** and the **AWS CLI** first. Then configure your AWS
+profile:
 
-This branch contains only what Clippy needs to run: a small Strands TypeScript agent
-that answers a greeting using Amazon Bedrock (Nova Pro), and a CDK stack that hosts
-him on AgentCore Runtime. He has no tools and no memory yet.
-
-```text
-You --(npm run invoke)--> AgentCore Runtime --> Clippy (Strands) --> Bedrock Nova Pro
+```shell
+aws configure sso --profile luminis-sandbox
 ```
 
-## What you learn
+When asked, enter:
 
-- How an agent is packaged and deployed to AgentCore Runtime with CDK (code zip, no Docker).
-- The Runtime HTTP contract: `GET /ping` and `POST /invocations` on port 8080.
-- How callers reach a Runtime through an **endpoint**.
-- That the Runtime runs your agent with its own **execution role**.
+- **SSO session name:** `luminis`
+- **SSO start URL:** `https://luminis.awsapps.com/start`
+- **SSO Region:** `eu-west-1`
+- **SSO registration scopes:** press Enter to keep the default
+- A browser window opens: log in and allow access.
+- **Account:** `aws-amsterdam-sandbox`
+- **Role:** the default role offered for that account
+- **Default client Region:** `eu-west-1`
+- **Default output format:** press Enter
 
----
+Already configured, or has your session expired? Log in again with:
 
-## Task 1: Deploy Clippy
-
-1. Follow [README.md](README.md) section 1 to log in to the sandbox.
-2. Choose your project name in [cdk.json](cdk.json) (`stackName`).
-3. Run `npm ci` and `npm run deploy`.
-
-**Done when:** CloudFormation reports `<your-name>-agent` as deployed and
-`cdk-outputs.json` exists.
-
----
-
-## Task 2: Reach Clippy
-
-Talk to Clippy:
-
-```powershell
-npm run invoke -- "Hallo Clippy Ultra"
+```shell
+aws sso login --profile luminis-sandbox
 ```
 
-### The problem
+### Expected outcome
 
-The deployment succeeded, but Clippy does not answer. Find out why and fix it.
-You may hit more than one problem: fix them one at a time, redeploy with
-`npm run deploy`, and try again.
+`aws sts get-caller-identity --profile luminis-sandbox` shows the sandbox account.
 
-**Rules:**
-- Fix the infrastructure in [src/cdk/stacks.ts](src/cdk/stacks.ts). Look for `TODO(assignment-1)`.
-- Do not change how [src/invoke.ts](src/invoke.ts) calls Clippy; it calls the endpoint named `training`.
-- Grant only what Clippy needs, not `*`.
+## Task 2: Deploy Clippy
+
+Set your `stackName` in `cdk.json`, then deploy:
+
+```shell
+npm ci
+npm run deploy -- --profile luminis-sandbox
+```
+
+### Expected outcome
+
+The stack `agentcore-training-<stackName>-agent` is deployed and `cdk-outputs.json` exists.
+
+## Task 3: Reach Clippy
+
+```shell
+npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
+```
+
+Clippy does not answer yet. Find out why and fix it. The problems are in the
+infrastructure code in the `infra` folder; look for `TODO(assignment-1)`.
+Redeploy after each fix.
+
+Stuck? Ask your own AI assistant for a hint.
 
 ### Expected outcome
 
@@ -63,60 +66,3 @@ You may hit more than one problem: fix them one at a time, redeploy with
   "message": "ik heb je bericht ontvangen, en ik kan aan het werk!"
 }
 ```
-
-### Hints
-
-Try without hints first. Open them one at a time.
-
-<details>
-<summary>Hint 1: read the error</summary>
-
-Read the full error from `npm run invoke`. Is it an error from the AgentCore API
-(your call did not reach Clippy), or does Clippy respond with an error (your call
-reached Clippy, but something failed inside)?
-
-</details>
-
-<details>
-<summary>Hint 2: the address</summary>
-
-Look at the `InvocationUrl` output in `cdk-outputs.json`. It ends with
-`?qualifier=training`. In the AWS console, open **Amazon Bedrock AgentCore → Runtime**
-and select your agent. Which endpoints does it have?
-
-Look for `CfnRuntimeEndpoint` in the
-[AWS CDK documentation](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_bedrockagentcore-readme.html).
-
-</details>
-
-<details>
-<summary>Hint 3: Clippy answers with an error</summary>
-
-Clippy tells you to check the Runtime logs. In **CloudWatch → Log groups**, open
-`/aws/bedrock-agentcore/runtimes/<your_agent_name>-…` and find the most recent
-`Invocation failed` entry. Which IAM action is denied, and on which resource?
-
-</details>
-
-<details>
-<summary>Hint 4: the right resources</summary>
-
-The model ID `eu.amazon.nova-pro-v1:0` is a cross-Region **inference profile**.
-Bedrock checks permissions on the inference profile *and* on the foundation model
-in every Region the profile can route to. Clippy streams his answers.
-
-</details>
-
----
-
-## Done?
-
-- [ ] Clippy answers `ik heb je bericht ontvangen, en ik kan aan het werk!`
-- [ ] You can explain what an endpoint (qualifier) is and why the CLI needs it.
-- [ ] You can explain why Clippy needs his own execution role.
-
-Bonus: open the Runtime in the AWS console. Run `npm run invoke` a few times. Each
-call gets a new `runtimeSessionId`: every session runs in its own isolated microVM.
-
-**Next:** [assignment-2](../../tree/assignment-2) (Gateway). Keep your deployment; you
-will extend it.

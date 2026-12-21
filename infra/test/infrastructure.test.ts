@@ -2,8 +2,8 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { App, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
-import { ClippyStack } from "../src/cdk/stacks.js";
-import { createTrainingStacks } from "../src/cdk/app.js";
+import { ClippyStack } from "../lib/agent-stack.js";
+import { createTrainingStacks } from "../bin/app.js";
 
 const modelId = "eu.amazon.nova-pro-v1:0";
 
@@ -54,7 +54,7 @@ test("participant deployment creates one tagged agent stack", () => {
   const app = new App({ context: { stackName: name, bedrockModelId: modelId } });
   const { agent } = createTrainingStacks(app);
   assert.equal(app.node.children.filter(child => child instanceof Stack).length, 1);
-  assert.equal(agent.stackName, `${name}-agent`);
+  assert.equal(agent.stackName, `agentcore-training-${name}-agent`);
   const artifact = app.synth().getStackArtifact(agent.artifactId);
   assert.equal(artifact.tags.StackName, name);
   assert.equal(artifact.tags.Project, "AgentCoreTraining");

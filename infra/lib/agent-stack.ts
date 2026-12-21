@@ -15,7 +15,7 @@ interface ClippyStackProps extends StackProps {
 
 export class ClippyStack extends Stack {
   constructor(scope: Construct, id: string, props: ClippyStackProps) {
-    super(scope, id, { ...props, stackName: `${props.stackName}-agent` });
+    super(scope, id, { ...props, stackName: `agentcore-training-${props.stackName}-agent` });
     if (!/^(?:(?:eu|us|apac|global)\.)?[a-z0-9-]+\.[a-z0-9.:-]+$/.test(props.bedrockModelId)) {
       throw new Error("bedrockModelId must be a foundation model ID or system inference profile ID, not an ARN.");
     }
@@ -33,7 +33,7 @@ export class ClippyStack extends Stack {
     // Clippy gets no permission for that yet. Read the Runtime logs in CloudWatch to find the exact action.
 
     const artifact = new assets.Asset(this, "RuntimeCode", {
-      path: join(process.cwd(), "build", "runtime"),
+      path: join(process.cwd(), "build", "agent"),
     });
     artifact.grantRead(runtimeRole);
     runtimeRole.addToPolicy(new iam.PolicyStatement({

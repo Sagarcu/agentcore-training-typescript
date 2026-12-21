@@ -1,5 +1,5 @@
 import { Model, type BaseModelConfig, type Message, type ModelStreamEvent, type StreamOptions } from "@strands-agents/sdk";
-import { greetingReply } from "../src/contracts.js";
+import { greetingReply } from "../../../shared/contracts.js";
 
 export type ModelPlan = (messages: Message[], options?: StreamOptions) => string;
 

@@ -1,8 +1,8 @@
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["src/runtime/server.ts"],
-  outfile: "build/runtime/server.js",
+  entryPoints: ["services/agent/src/server.ts"],
+  outfile: "build/agent/server.js",
   bundle: true,
   platform: "node",
   target: "node22",

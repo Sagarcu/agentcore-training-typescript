@@ -1,5 +1,5 @@
 {
-  "app": "node dist/src/cdk/app.js",
+  "app": "node dist/infra/bin/app.js",
   "context": {
     "region": "eu-west-1",
     "stackName": "set-your-project-name",

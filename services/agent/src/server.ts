@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { BedrockModel } from "@strands-agents/sdk/models/bedrock";
-import { InputError } from "../contracts.js";
+import { InputError } from "../../../shared/contracts.js";
 import { invokeAgent, type AgentDependencies } from "./agent.js";
 
 // AgentCore Runtime HTTP contract: listen on 0.0.0.0:8080 with GET /ping and POST /invocations.

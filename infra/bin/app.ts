@@ -1,5 +1,5 @@
 import { App, Tags } from "aws-cdk-lib";
-import { ClippyStack } from "./stacks.js";
+import { ClippyStack } from "../lib/agent-stack.js";
 
 export function createTrainingStacks(app: App) {
   const region: unknown = app.node.tryGetContext("region") ?? "eu-west-1";
@@ -21,7 +21,7 @@ export function createTrainingStacks(app: App) {
   const modelId: unknown = app.node.tryGetContext("bedrockModelId");
   if (typeof modelId !== "string") throw new Error("bedrockModelId must be a Bedrock model or system inference profile ID.");
 
-  const agent = new ClippyStack(app, `${name}-agent`, { env, stackName: name, bedrockModelId: modelId });
+  const agent = new ClippyStack(app, `agentcore-training-${name}-agent`, { env, stackName: name, bedrockModelId: modelId });
   Tags.of(app).add("Project", "AgentCoreTraining");
   Tags.of(app).add("StackName", name);
   return { agent };

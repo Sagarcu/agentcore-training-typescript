@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseArguments, readDeployment, createInvocationClient } from "../src/invoke.js";
+import { parseArguments, readDeployment, createInvocationClient } from "../invoke.js";
 
 test("named profiles work before or after the prompt", () => {
   for (const args of [["Hallo", "--profile", "training"], ["--profile", "training", "Hallo"]]) {
@@ -49,7 +49,7 @@ test("invocation client resolves the selected profile instead of the default pro
 test("help works without deployment outputs or AWS credentials", () => {
   for (const args of [[], ["--help"], ["-h"]]) {
     assert.deepEqual(parseArguments(args), { mode: "help" });
-    const result = spawnSync(process.execPath, [join("dist", "src", "invoke.js"), ...args], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, [join("dist", "tools", "invoke.js"), ...args], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Talk to Clippy Ultra/);
   }

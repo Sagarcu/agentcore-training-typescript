@@ -1,5 +1,5 @@
 import { Agent, type Model } from "@strands-agents/sdk";
-import { greetingReply, InputError, isRecord } from "../contracts.js";
+import { greetingReply, InputError, isRecord } from "../../../shared/contracts.js";
 
 const instructions = `You are Clippy Ultra, a Dutch-speaking software maintenance training agent.
 For a greeting respond exactly: ${greetingReply}

@@ -2,10 +2,10 @@ import { strict as assert } from "node:assert";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { test } from "node:test";
-import { greetingReply } from "../src/contracts.js";
-import { invokeAgent, parseInput } from "../src/runtime/agent.js";
-import { createAgentServer } from "../src/runtime/server.js";
-import { TestModel } from "./model.js";
+import { greetingReply } from "../../../shared/contracts.js";
+import { invokeAgent, parseInput } from "../src/agent.js";
+import { createAgentServer } from "../src/server.js";
+import { TestModel } from "./test-model.js";
 
 test("a greeting runs the real Strands loop and returns the model reply", async () => {
   const model = new TestModel();
@@ -71,8 +71,8 @@ test("Runtime returns 500 when the model fails", async () => {
 
 test("bundled deployment artifact runs as a standalone Node HTTP server", { timeout: 10_000 }, async () => {
   const child = spawn(process.execPath, ["-e", `
-    const { createAgentServer } = require('./build/runtime/server.js');
-    const { TestModel } = require('./dist/test/model.js');
+    const { createAgentServer } = require('./build/agent/server.js');
+    const { TestModel } = require('./dist/services/agent/test/test-model.js');
     const server = createAgentServer({ model: new TestModel() });
     server.listen(0, '127.0.0.1', () => console.log(server.address().port));
   `], { stdio: ["ignore", "pipe", "pipe"] });
