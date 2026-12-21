@@ -1,0 +1,9 @@
+{
+  "app": "node dist/src/cdk/app.js",
+  "context": {
+    "region": "eu-west-1",
+    "stackName": "set-your-project-name",
+    "bedrockModelId": "eu.amazon.nova-pro-v1:0",
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

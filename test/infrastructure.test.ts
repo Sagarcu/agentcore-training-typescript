@@ -1,0 +1,98 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { App, Stack } from "aws-cdk-lib";
+import { Match, Template } from "aws-cdk-lib/assertions";
+import { ClippyStack } from "../src/cdk/stacks.js";
+import { createTrainingStacks } from "../src/cdk/app.js";
+
+const modelId = "eu.amazon.nova-pro-v1:0";
+
+test("deployment defaults to eu-west-1 even when the shell selects another Region", () => {
+  const previousRegion = process.env.CDK_DEFAULT_REGION;
+  process.env.CDK_DEFAULT_REGION = "us-east-1";
+  try {
+    const app = new App({ context: { stackName: "region-test", bedrockModelId: modelId } });
+    const { agent } = createTrainingStacks(app);
+    assert.equal(agent.region, "eu-west-1");
+    assert.equal(app.synth().getStackArtifact(agent.artifactId).environment.region, "eu-west-1");
+    Template.fromStack(agent).hasOutput("Region", { Value: "eu-west-1" });
+  } finally {
+    if (previousRegion === undefined) delete process.env.CDK_DEFAULT_REGION;
+    else process.env.CDK_DEFAULT_REGION = previousRegion;
+  }
+});
+
+test("an explicit CDK Region override is applied", () => {
+  const app = new App({ context: { region: "eu-central-1", stackName: "region-test", bedrockModelId: modelId } });
+  assert.equal(createTrainingStacks(app).agent.region, "eu-central-1");
+});
+
+test("invalid Region configuration fails before creating stacks", () => {
+  const app = new App({ context: { region: "invalid", stackName: "region-test", bedrockModelId: modelId } });
+  assert.throws(() => createTrainingStacks(app), /context.region.*eu-west-1/);
+  assert.equal(app.node.children.length, 0);
+});
+
+test("a deployment name is required before any stacks are created", () => {
+  for (const name of [undefined, "", null, 123, "set-your-project-name"]) {
+    const app = new App({ context: { stackName: name } });
+    assert.throws(() => createTrainingStacks(app), /Set your project name.*context.stackName in cdk.json/);
+    assert.equal(app.node.children.length, 0);
+  }
+});
+
+test("invalid deployment names fail instead of being silently changed", () => {
+  for (const name of ["ab", "Mathieu", "my name", "my_name", "-mathieu", "a".repeat(31)]) {
+    const app = new App({ context: { stackName: name } });
+    assert.throws(() => createTrainingStacks(app), /context.stackName.*3-30/);
+    assert.equal(app.node.children.length, 0);
+  }
+});
+
+test("participant deployment creates one tagged agent stack", () => {
+  const name = "mathieu-20261107";
+  const app = new App({ context: { stackName: name, bedrockModelId: modelId } });
+  const { agent } = createTrainingStacks(app);
+  assert.equal(app.node.children.filter(child => child instanceof Stack).length, 1);
+  assert.equal(agent.stackName, `${name}-agent`);
+  const artifact = app.synth().getStackArtifact(agent.artifactId);
+  assert.equal(artifact.tags.StackName, name);
+  assert.equal(artifact.tags.Project, "AgentCoreTraining");
+});
+
+test("deploys a Node.js code-zip Runtime with logging permissions", () => {
+  const app = new App();
+  const agent = new ClippyStack(app, "test-agent", {
+    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId,
+  });
+  const template = Template.fromStack(agent);
+  template.resourceCountIs("AWS::BedrockAgentCore::Runtime", 1);
+  template.hasResourceProperties("AWS::BedrockAgentCore::Runtime", {
+    AgentRuntimeName: "test_clippy",
+    AgentRuntimeArtifact: { CodeConfiguration: {
+      Runtime: "NODE_22", EntryPoint: ["server.js"], Code: { S3: Match.objectLike({ Bucket: Match.anyValue(), Prefix: Match.anyValue() }) },
+    } },
+    NetworkConfiguration: { NetworkMode: "PUBLIC" },
+    ProtocolConfiguration: "HTTP",
+    EnvironmentVariables: { TRAINING_REGION: "eu-west-1", BEDROCK_MODEL_ID: modelId },
+  });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([
+      Match.objectLike({
+        Action: ["logs:CreateLogStream", "logs:PutLogEvents"],
+        Resource: { "Fn::Join": ["", ["arn:", { Ref: "AWS::Partition" }, ":logs:eu-west-1:123456789012:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"]] },
+      }),
+    ]) },
+  });
+  template.hasOutput("RuntimeArn", { Value: Match.anyValue() });
+  template.hasOutput("BedrockModelId", { Value: modelId });
+  assert.ok(JSON.stringify(template.toJSON().Outputs.InvocationUrl.Value).includes("%2F"));
+  app.synth();
+});
+
+test("model ARNs are rejected", () => {
+  const app = new App();
+  assert.throws(() => new ClippyStack(app, "test-agent", {
+    stackName: "test-clippy", bedrockModelId: "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-pro-v1:0",
+  }), /not an ARN/);
+});
