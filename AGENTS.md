@@ -44,8 +44,10 @@ diagnose the problem, then help them write the fix.
 
 ## Project overview
 
-- `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks).
+- `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks and the taskboard tool schema).
 - `services/agent/` – Clippy, the Strands agent, and the HTTP server that AgentCore Runtime runs.
+- `services/taskboard/` – the shared taskboard Lambda. The instructor deploys it once
+  (`npm run deploy:taskboard`); participants only connect to it and never change or deploy it.
 - `shared/` – contracts shared by the services, infrastructure and tools.
 - `tools/invoke.ts` – command-line client that calls the deployed Runtime.
 - Each folder has a `test/` folder with local tests; they use a fake model and make no AWS calls.
@@ -93,12 +95,13 @@ resources with `Project=AgentCoreTraining` and `StackName=<stackName>`.
 
 | Command | What it does |
 | --- | --- |
-| `npm run invoke -- "<prompt>"` | Call the deployed agent (signed with AWS SigV4) |
+| `npm run invoke -- "<prompt>" [group]` | Call the deployed agent (signed with AWS SigV4); `group` defaults to `groep-1` and selects the group's own tickets |
 | `npm run invoke -- --help` | Show usage; no AWS call |
 | `npm test` | Run local tests; no AWS call |
 | `npm run synth` | Generate the CloudFormation template without deploying |
 | `npm run deploy` | Build and deploy the agent stack |
 | `npm run destroy` | Delete the agent stack |
+| `npm run deploy:taskboard` | Instructor only: deploy the shared taskboard |
 
 Every command builds first. Keep the extra `--` so npm forwards arguments, for example
 `npm run deploy -- --profile profile-name` or `npm run invoke -- "Hallo" --profile profile-name`.
@@ -118,6 +121,7 @@ set the same `stackName` again, then `npm ci` and `npm run deploy` to update the
 | No deployment found | Run `npm run deploy` from the project folder |
 | AWS credentials expired | Run `aws sso login --profile luminis-sandbox` again |
 | Deployment denied | Ask the instructor about bootstrap and deployment permissions |
+| `No export named agentcore-training-taskboard-function-arn` | The instructor has not deployed the shared taskboard in this account and Region yet |
 | Clippy does not answer | That is the assignment: hints until the participant has a diagnosis |
 
 ### Costs and cleanup

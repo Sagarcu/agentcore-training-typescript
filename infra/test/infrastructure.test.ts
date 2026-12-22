@@ -1,18 +1,26 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { App, Stack } from "aws-cdk-lib";
+import { App, Fn, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { ClippyStack } from "../lib/agent-stack.js";
+import { TaskboardStack, taskboardFunctionExport, taskboardStackName } from "../lib/taskboard-stack.js";
 import { createTrainingStacks } from "../bin/app.js";
 
 const modelId = "eu.amazon.nova-pro-v1:0";
+const taskboardFunctionArn = Fn.importValue(taskboardFunctionExport);
+
+function agentStack(app: App): ClippyStack {
+  const { agent } = createTrainingStacks(app);
+  assert.ok(agent);
+  return agent;
+}
 
 test("deployment defaults to eu-west-1 even when the shell selects another Region", () => {
   const previousRegion = process.env.CDK_DEFAULT_REGION;
   process.env.CDK_DEFAULT_REGION = "us-east-1";
   try {
     const app = new App({ context: { stackName: "region-test", bedrockModelId: modelId } });
-    const { agent } = createTrainingStacks(app);
+    const agent = agentStack(app);
     assert.equal(agent.region, "eu-west-1");
     assert.equal(app.synth().getStackArtifact(agent.artifactId).environment.region, "eu-west-1");
     Template.fromStack(agent).hasOutput("Region", { Value: "eu-west-1" });
@@ -24,7 +32,7 @@ test("deployment defaults to eu-west-1 even when the shell selects another Regio
 
 test("an explicit CDK Region override is applied", () => {
   const app = new App({ context: { region: "eu-central-1", stackName: "region-test", bedrockModelId: modelId } });
-  assert.equal(createTrainingStacks(app).agent.region, "eu-central-1");
+  assert.equal(agentStack(app).region, "eu-central-1");
 });
 
 test("invalid Region configuration fails before creating stacks", () => {
@@ -52,7 +60,7 @@ test("invalid deployment names fail instead of being silently changed", () => {
 test("participant deployment creates one tagged agent stack", () => {
   const name = "mathieu-20261107";
   const app = new App({ context: { stackName: name, bedrockModelId: modelId } });
-  const { agent } = createTrainingStacks(app);
+  const agent = agentStack(app);
   assert.equal(app.node.children.filter(child => child instanceof Stack).length, 1);
   assert.equal(agent.stackName, `agentcore-training-${name}-agent`);
   const artifact = app.synth().getStackArtifact(agent.artifactId);
@@ -64,7 +72,7 @@ test("participant deployment creates one tagged agent stack", () => {
 test("deploys a Node.js code-zip Runtime with logging permissions", () => {
   const app = new App();
   const agent = new ClippyStack(app, "test-agent", {
-    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId,
+    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId, taskboardFunctionArn,
   });
   const template = Template.fromStack(agent);
   template.resourceCountIs("AWS::BedrockAgentCore::Runtime", 1);
@@ -75,7 +83,7 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
     } },
     NetworkConfiguration: { NetworkMode: "PUBLIC" },
     ProtocolConfiguration: "HTTP",
-    EnvironmentVariables: { TRAINING_REGION: "eu-west-1", BEDROCK_MODEL_ID: modelId },
+    EnvironmentVariables: { TRAINING_REGION: "eu-west-1", BEDROCK_MODEL_ID: modelId, GATEWAY_URL: Match.anyValue(), STACK_NAME: "test-clippy" },
   });
   template.hasResourceProperties("AWS::IAM::Policy", {
     PolicyDocument: { Statement: Match.arrayWith([
@@ -113,6 +121,53 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
 test("model ARNs are rejected", () => {
   const app = new App();
   assert.throws(() => new ClippyStack(app, "test-agent", {
-    stackName: "test-clippy", bedrockModelId: "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-pro-v1:0",
+    stackName: "test-clippy", bedrockModelId: "arn:aws:bedrock:eu-west-1::foundation-model/amazon.nova-pro-v1:0", taskboardFunctionArn,
   }), /not an ARN/);
+});
+
+test("an IAM-authenticated Gateway may invoke the shared taskboard Lambda and Clippy may call the Gateway", () => {
+  const app = new App();
+  const template = Template.fromStack(new ClippyStack(app, "test-agent", {
+    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId, taskboardFunctionArn,
+  }));
+  template.hasResourceProperties("AWS::BedrockAgentCore::Gateway", { Name: "test-clippy-gateway", AuthorizerType: "AWS_IAM", ProtocolType: "MCP" });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
+      Action: "lambda:InvokeFunction", Resource: { "Fn::ImportValue": taskboardFunctionExport },
+    })]) },
+  });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
+      Action: "bedrock-agentcore:InvokeGateway", Resource: { "Fn::GetAtt": [Match.anyValue(), "GatewayArn"] },
+    })]) },
+  });
+  template.hasOutput("GatewayUrl", { Value: Match.anyValue() });
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.resourceCountIs("AWS::DynamoDB::Table", 0);
+});
+
+test("the instructor deploys one fixed-name taskboard that exports its Lambda ARN", () => {
+  const app = new App({ context: { deployment: "taskboard", stackName: "set-your-project-name" } });
+  const { taskboard } = createTrainingStacks(app);
+  assert.ok(taskboard instanceof TaskboardStack);
+  assert.equal(taskboard.stackName, taskboardStackName);
+  assert.equal(app.node.children.filter(child => child instanceof Stack).length, 1);
+  const template = Template.fromStack(taskboard);
+  template.hasOutput("TaskboardFunctionArn", { Export: { Name: taskboardFunctionExport } });
+  template.hasResourceProperties("AWS::Lambda::Function", { Runtime: "nodejs22.x", Architectures: ["arm64"] });
+  template.hasResourceProperties("AWS::DynamoDB::Table", { BillingMode: "PAY_PER_REQUEST" });
+  template.resourceCountIs("AWS::BedrockAgentCore::Runtime", 0);
+});
+
+test("participant agent stacks import the shared taskboard instead of creating it", () => {
+  const template = Template.fromStack(agentStack(new App({ context: { stackName: "groep-1", bedrockModelId: modelId } })));
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Resource: { "Fn::ImportValue": taskboardFunctionExport } })]) },
+  });
+});
+
+test("an invalid deployment mode fails before creating resources", () => {
+  const app = new App({ context: { deployment: "unknown" } });
+  assert.throws(() => createTrainingStacks(app), /deployment must be agent or taskboard/);
+  assert.equal(app.node.children.length, 0);
 });

@@ -2,14 +2,16 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { BedrockAgentCoreClient, InvokeAgentRuntimeCommand } from "@aws-sdk/client-bedrock-agentcore";
 import { defaultProvider } from "@aws-sdk/credential-provider-node";
-import { isRecord, runtimeEndpointName } from "../shared/contracts.js";
+import { actorId, isRecord, runtimeEndpointName } from "../shared/contracts.js";
 
 const help = `Talk to Clippy Ultra:
   npm run invoke -- "Hallo Clippy"
   npm run invoke -- "Hallo Clippy" --profile profile-name
+  npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile profile-name
 
-Usage: npm run invoke -- "<prompt>" [runtimeSessionId] [--profile profile-name]
+Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId] [--profile profile-name]
 Use --profile to select the same AWS profile you used for deployment.
+actorId (your group name) defaults to groep-1. Each group has its own tickets.
 Each call starts a new Runtime session unless you supply a session ID.
 
 Deploy your agent first: npm run deploy
@@ -29,15 +31,15 @@ export function parseArguments(args: string[]) {
       positional.push(argument);
     }
   }
-  const [prompt, sessionId] = positional;
+  const [prompt, actor, sessionId] = positional;
   if (prompt === undefined || prompt === "--help" || prompt === "-h") return { mode: "help" as const };
-  if (positional.length > 2) throw new Error('Usage: npm run invoke -- "<prompt>" [runtimeSessionId] [--profile profile-name]');
+  if (positional.length > 3) throw new Error('Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId] [--profile profile-name]');
   if (prompt.startsWith("-")) throw new Error(`Unknown option: ${prompt}. Use --help.`);
   if (!prompt.trim() || prompt.length > 4000) throw new Error("prompt must contain 1-4000 characters.");
   if (sessionId !== undefined && !/^[a-zA-Z0-9_-]{33,256}$/.test(sessionId)) {
     throw new Error("runtimeSessionId must contain 33-256 letters, digits, underscores or hyphens.");
   }
-  return { mode: "invoke" as const, prompt, sessionId, ...(profile ? { profile } : {}) };
+  return { mode: "invoke" as const, prompt, actor: actorId(actor ?? "groep-1"), sessionId, ...(profile ? { profile } : {}) };
 }
 
 export function createInvocationClient(region: string, profile?: string) {
@@ -77,7 +79,7 @@ async function main() {
       runtimeSessionId: sessionId,
       contentType: "application/json",
       accept: "application/json",
-      payload: Buffer.from(JSON.stringify({ prompt: options.prompt })),
+      payload: Buffer.from(JSON.stringify({ prompt: options.prompt, actorId: options.actor })),
     }));
     if (!response.response) throw new Error("AgentCore returned no response.");
     const text = await response.response.transformToString();

@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { BedrockModel } from "@strands-agents/sdk/models/bedrock";
 import { InputError } from "../../../shared/contracts.js";
 import { invokeAgent, type AgentDependencies } from "./agent.js";
+import { GatewayClient } from "./gateway.js";
 
 // AgentCore Runtime HTTP contract: listen on 0.0.0.0:8080 with GET /ping and POST /invocations.
 export function createAgentServer(dependencies: AgentDependencies) {
@@ -45,8 +46,12 @@ if (require.main === module) {
   if (!region) throw new Error("TRAINING_REGION or AWS_REGION must be set.");
   const modelId = process.env.BEDROCK_MODEL_ID;
   if (!modelId) throw new Error("BEDROCK_MODEL_ID must be set.");
+  const stackName = process.env.STACK_NAME;
+  if (!stackName) throw new Error("STACK_NAME must be set.");
   const dependencies: AgentDependencies = {
+    stackName,
     model: new BedrockModel({ region, modelId, temperature: 0, maxTokens: 1024 }),
+    ...(process.env.GATEWAY_URL ? { gateway: new GatewayClient(process.env.GATEWAY_URL, region) } : {}),
   };
   createAgentServer(dependencies).listen(8080, "0.0.0.0", () => console.log("Clippy Ultra listening on port 8080"));
 }

@@ -13,6 +13,7 @@ import { runtimeEndpointName } from "../../shared/contracts.js";
 interface ClippyStackProps extends StackProps {
   stackName: string;
   bedrockModelId: string;
+  taskboardFunctionArn: string;
 }
 
 export class ClippyStack extends Stack {
@@ -49,6 +50,31 @@ export class ClippyStack extends Stack {
       ],
     });
     runtimeRole.addToPolicy(bedrockPolicy);
+
+    // The Gateway gives Clippy "hands": it offers existing systems, such as the taskboard Lambda, as MCP tools.
+    // - Inbound (who may call the Gateway): AWS_IAM, so callers sign requests with their IAM role, like Clippy does.
+    // - Outbound (how the Gateway calls a tool): with its own role, which needs permission to invoke the Lambda.
+    const gatewayRole = new iam.Role(this, "GatewayRole", { assumedBy: agentCoreService });
+    gatewayRole.addToPolicy(new iam.PolicyStatement({
+      actions: ["lambda:InvokeFunction"],
+      resources: [props.taskboardFunctionArn],
+    }));
+    const gateway = new agentcore.CfnGateway(this, "Gateway", {
+      name: `${props.stackName}-gateway`,
+      authorizerType: "AWS_IAM",
+      protocolType: "MCP",
+      roleArn: gatewayRole.roleArn,
+      protocolConfiguration: { mcp: { supportedVersions: ["2025-03-26"] } },
+    });
+    gateway.node.addDependency(gatewayRole);
+    // Clippy may call this Gateway, and only this one.
+    runtimeRole.addToPolicy(new iam.PolicyStatement({
+      actions: ["bedrock-agentcore:InvokeGateway"],
+      resources: [gateway.attrGatewayArn],
+    }));
+
+    // TODO(assignment-2): Clippy can reach the Gateway, but he cannot find the taskboard yet.
+    // A Gateway on its own offers no tools. What connects the instructor's taskboard Lambda to it?
 
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
@@ -98,6 +124,9 @@ export class ClippyStack extends Stack {
       environmentVariables: {
         TRAINING_REGION: this.region,
         BEDROCK_MODEL_ID: props.bedrockModelId,
+        GATEWAY_URL: gateway.attrGatewayUrl,
+        // Clippy's tickets are stored under this name in the shared taskboard.
+        STACK_NAME: props.stackName,
       },
     });
     // Create the role and its policies first: AgentCore checks the role's permissions when it creates the Runtime.
@@ -129,6 +158,7 @@ export class ClippyStack extends Stack {
     new CfnOutput(this, "Region", { value: this.region });
     // Informational only: nothing reads the outputs below, but they help when inspecting or calling the agent yourself.
     new CfnOutput(this, "BedrockModelId", { value: props.bedrockModelId });
+    new CfnOutput(this, "GatewayUrl", { value: gateway.attrGatewayUrl });
     // The ARN is only known after deployment, so CloudFormation must URL-encode it.
     const encodedRuntimeArn = Fn.join("%2F", Fn.split("/", Fn.join("%3A", Fn.split(":", runtime.attrAgentRuntimeArn))));
     new CfnOutput(this, "InvocationUrl", {

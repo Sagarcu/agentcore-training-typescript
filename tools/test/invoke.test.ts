@@ -7,12 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArguments, readDeployment, createInvocationClient } from "../invoke.js";
 
-test("named profiles work before or after the prompt", () => {
+test("named profiles work before or after the prompt; group and session are optional", () => {
   for (const args of [["Hallo", "--profile", "training"], ["--profile", "training", "Hallo"]]) {
-    assert.deepEqual(parseArguments(args), { mode: "invoke", prompt: "Hallo", sessionId: undefined, profile: "training" });
+    assert.deepEqual(parseArguments(args), { mode: "invoke", prompt: "Hallo", actor: "groep-1", sessionId: undefined, profile: "training" });
   }
   const sessionId = randomUUID();
-  assert.deepEqual(parseArguments(["Hallo", sessionId]), { mode: "invoke", prompt: "Hallo", sessionId });
+  assert.deepEqual(parseArguments(["ticket 1", "groep-2", sessionId]), { mode: "invoke", prompt: "ticket 1", actor: "groep-2", sessionId });
 });
 
 test("missing or duplicate profile options fail explicitly", () => {
@@ -59,8 +59,9 @@ test("invalid command arguments fail early with useful messages", () => {
   assert.throws(() => parseArguments([""]), /prompt must contain/);
   assert.throws(() => parseArguments(["   "]), /prompt must contain/);
   assert.throws(() => parseArguments(["--unknown"]), /Unknown option.*--help/);
-  assert.throws(() => parseArguments(["Hallo", "short"]), /runtimeSessionId/);
-  assert.throws(() => parseArguments(["Hallo", randomUUID(), "extra"]), /Usage/);
+  assert.throws(() => parseArguments(["Hallo", "../group"]), /actorId/);
+  assert.throws(() => parseArguments(["Hallo", "groep-1", "short"]), /runtimeSessionId/);
+  assert.throws(() => parseArguments(["Hallo", "groep-1", randomUUID(), "extra"]), /Usage/);
 });
 
 test("deployment outputs are selected and validated before an AWS invocation", () => {
