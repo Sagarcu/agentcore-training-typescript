@@ -3,16 +3,13 @@ import { test } from "node:test";
 import { App, Fn, Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { ClippyStack } from "../lib/agent-stack.js";
-import { TaskboardStack, taskboardFunctionExport, taskboardStackName } from "../lib/taskboard-stack.js";
-import { createTrainingStacks } from "../bin/app.js";
+import { createTrainingStacks, taskboardFunctionExport } from "../bin/app.js";
 
 const modelId = "eu.amazon.nova-pro-v1:0";
 const taskboardFunctionArn = Fn.importValue(taskboardFunctionExport);
 
 function agentStack(app: App): ClippyStack {
-  const { agent } = createTrainingStacks(app);
-  assert.ok(agent);
-  return agent;
+  return createTrainingStacks(app);
 }
 
 test("deployment defaults to eu-west-1 even when the shell selects another Region", () => {
@@ -146,28 +143,9 @@ test("an IAM-authenticated Gateway may invoke the shared taskboard Lambda and Cl
   template.resourceCountIs("AWS::DynamoDB::Table", 0);
 });
 
-test("the instructor deploys one fixed-name taskboard that exports its Lambda ARN", () => {
-  const app = new App({ context: { deployment: "taskboard", stackName: "set-your-project-name" } });
-  const { taskboard } = createTrainingStacks(app);
-  assert.ok(taskboard instanceof TaskboardStack);
-  assert.equal(taskboard.stackName, taskboardStackName);
-  assert.equal(app.node.children.filter(child => child instanceof Stack).length, 1);
-  const template = Template.fromStack(taskboard);
-  template.hasOutput("TaskboardFunctionArn", { Export: { Name: taskboardFunctionExport } });
-  template.hasResourceProperties("AWS::Lambda::Function", { Runtime: "nodejs22.x", Architectures: ["arm64"] });
-  template.hasResourceProperties("AWS::DynamoDB::Table", { BillingMode: "PAY_PER_REQUEST" });
-  template.resourceCountIs("AWS::BedrockAgentCore::Runtime", 0);
-});
-
 test("participant agent stacks import the shared taskboard instead of creating it", () => {
   const template = Template.fromStack(agentStack(new App({ context: { stackName: "groep-1", bedrockModelId: modelId } })));
   template.hasResourceProperties("AWS::IAM::Policy", {
     PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Resource: { "Fn::ImportValue": taskboardFunctionExport } })]) },
   });
-});
-
-test("an invalid deployment mode fails before creating resources", () => {
-  const app = new App({ context: { deployment: "unknown" } });
-  assert.throws(() => createTrainingStacks(app), /deployment must be agent or taskboard/);
-  assert.equal(app.node.children.length, 0);
 });

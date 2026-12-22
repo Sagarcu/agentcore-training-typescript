@@ -1,6 +1,9 @@
 import { App, Fn, Tags } from "aws-cdk-lib";
 import { ClippyStack } from "../lib/agent-stack.js";
-import { TaskboardStack, taskboardFunctionExport, taskboardStackName } from "../lib/taskboard-stack.js";
+
+// The instructor deploys the shared taskboard (branch `taskboard`) before the training. Its stack exports the
+// ARN of the taskboard Lambda under this name.
+export const taskboardFunctionExport = "agentcore-training-taskboard-function-arn";
 
 export function createTrainingStacks(app: App) {
   const region: unknown = app.node.tryGetContext("region") ?? "eu-west-1";
@@ -12,15 +15,6 @@ export function createTrainingStacks(app: App) {
     region,
   };
 
-  // Instructor only: `npm run deploy:taskboard` deploys the shared taskboard once per sandbox.
-  const deployment: unknown = app.node.tryGetContext("deployment") ?? "agent";
-  if (deployment === "taskboard") {
-    const taskboard = new TaskboardStack(app, taskboardStackName, { env, stackName: taskboardStackName });
-    Tags.of(taskboard).add("Project", "AgentCoreTraining");
-    Tags.of(taskboard).add("StackName", taskboardStackName);
-    return { taskboard };
-  }
-  if (deployment !== "agent") throw new Error("deployment must be agent or taskboard.");
 
   const name: unknown = app.node.tryGetContext("stackName");
   if (typeof name !== "string" || name.length === 0 || name === "set-your-project-name") {
@@ -39,7 +33,7 @@ export function createTrainingStacks(app: App) {
   });
   Tags.of(app).add("Project", "AgentCoreTraining");
   Tags.of(app).add("StackName", name);
-  return { agent };
+  return agent;
 }
 
 if (require.main === module) {

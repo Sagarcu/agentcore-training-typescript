@@ -46,8 +46,9 @@ diagnose the problem, then help them write the fix.
 
 - `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks and the taskboard tool schema).
 - `services/agent/` – Clippy, the Strands agent, and the HTTP server that AgentCore Runtime runs.
-- `services/taskboard/` – the shared taskboard Lambda. The instructor deploys it once
-  (`npm run deploy:taskboard`); participants only connect to it and never change or deploy it.
+- The shared taskboard (a Lambda with DynamoDB) is not in this repository branch: the instructor
+  deploys it once from the `taskboard` branch. Participants only connect to it through their
+  Gateway; they never change or deploy it.
 - `shared/` – contracts shared by the services, infrastructure and tools.
 - `tools/invoke.ts` – command-line client that calls the deployed Runtime.
 - Each folder has a `test/` folder with local tests; they use a fake model and make no AWS calls.
@@ -101,7 +102,6 @@ resources with `Project=AgentCoreTraining` and `StackName=<stackName>`.
 | `npm run synth` | Generate the CloudFormation template without deploying |
 | `npm run deploy` | Build and deploy the agent stack |
 | `npm run destroy` | Delete the agent stack |
-| `npm run deploy:taskboard` | Instructor only: deploy the shared taskboard |
 
 Every command builds first. Keep the extra `--` so npm forwards arguments, for example
 `npm run deploy -- --profile profile-name` or `npm run invoke -- "Hallo" --profile profile-name`.

@@ -11,16 +11,12 @@
     "synth": "npm run build && cdk synth",
     "deploy": "npm run build && cdk deploy --all --outputs-file cdk-outputs.json",
     "destroy": "npm run build && cdk destroy --all",
-    "invoke": "npm run build && node dist/tools/invoke.js",
-    "deploy:taskboard": "npm run build && cdk deploy --all -c deployment=taskboard",
-    "destroy:taskboard": "npm run build && cdk destroy --all -c deployment=taskboard"
+    "invoke": "npm run build && node dist/tools/invoke.js"
   },
   "dependencies": {
     "@aws-crypto/sha256-js": "^6.0.1",
     "@aws-sdk/client-bedrock-agentcore": "latest",
-    "@aws-sdk/client-dynamodb": "^3.1195.0",
     "@aws-sdk/credential-provider-node": "latest",
-    "@aws-sdk/lib-dynamodb": "^3.1195.0",
     "@smithy/protocol-http": "^5.6.2",
     "@smithy/signature-v4": "^5.7.6",
     "@strands-agents/sdk": "^1.24.0",
