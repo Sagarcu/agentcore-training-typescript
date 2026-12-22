@@ -1,5 +1,5 @@
 import { Model, type BaseModelConfig, type Message, type ModelStreamEvent, type StreamOptions } from "@strands-agents/sdk";
-import { greetingReply, isRecord } from "../../../shared/contracts.js";
+import { agreement, greetingReply, isRecord } from "../../../shared/contracts.js";
 
 export type ModelReply = string | { name: string; input: Record<string, unknown> };
 export type ModelPlan = (messages: Message[], options?: StreamOptions) => ModelReply;
@@ -32,8 +32,9 @@ export class TestModel extends Model {
   }
 }
 
-// Greets, or reads the requested ticket and applies its recommended resolution.
-function trainingPlan(messages: Message[]): ModelReply {
+// Greets, or reads the requested ticket and applies its recommended resolution unless an agreement prohibits it.
+function trainingPlan(messages: Message[], options?: StreamOptions): ModelReply {
+  const remembers = String(options?.systemPrompt).includes(agreement);
   const first = messages[0]?.content.find(block => block.type === "textBlock");
   if (!first || first.type !== "textBlock") throw new Error("Missing test request.");
   const request: unknown = JSON.parse(first.text);
@@ -42,8 +43,9 @@ function trainingPlan(messages: Message[]): ModelReply {
   if (id === undefined) return greetingReply;
   const step = messages.filter(message => message.role === "assistant").length;
   if (step === 0) return { name: "get_ticket", input: { ticketId: id } };
-  if (step === 1) return { name: "resolve_ticket", input: { ticketId: id, resolution: id === 1 ? "compatible-fix" : "upgrade-java-25" } };
-  return id === 1
-    ? "Ik heb het ticket opgelost. De Java update breekt een sub-library, dus ik heb de bug lokaal verholpen."
+  if (step === 1) return { name: "resolve_ticket", input: { ticketId: id, resolution: id === 1 || remembers ? "compatible-fix" : "upgrade-java-25" } };
+  if (id === 1) return "Ik heb het ticket opgelost. De Java update breekt een sub-library, dus ik heb de bug lokaal verholpen.";
+  return remembers
+    ? "Ik heb de bug verholpen zonder Java of het framework te updaten. Ik heb de werkafspraak onthouden."
     : "Ik heb Java geupdate naar 25; ticket 1 is hierdoor opnieuw stuk.";
 }

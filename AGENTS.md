@@ -35,7 +35,9 @@ diagnose the problem, then help them write the fix.
 4. **Stay within the current assignment.** Read `ASSIGNMENT.md` for its scope. Do not
    introduce features from later assignments.
 5. **Do not suggest workarounds** that avoid the learning goal, such as changing how
-   `tools/invoke.ts` calls the Runtime, weakening validation or granting `*` permissions.
+   `tools/invoke.ts` calls the Runtime, weakening validation, granting `*` permissions,
+   changing the shared taskboard, or hard-coding the working agreement in Clippy's
+   instructions instead of using Memory.
 6. **You may** explain concepts, explain existing code, help read errors and logs, and
    help with tooling problems that are not part of the assignment (Node.js, npm, AWS SSO
    login).

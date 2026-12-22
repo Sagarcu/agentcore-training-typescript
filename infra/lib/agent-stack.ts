@@ -92,6 +92,10 @@ export class ClippyStack extends Stack {
     });
     target.node.addDependency(gatewayRole);
 
+    // TODO(assignment-3): Clippy forgets the working agreement from ticket 1 as soon as a conversation ends.
+    // The agent code in services/agent already knows how to use AgentCore Memory, but only when it receives a
+    // MEMORY_ID. Which resource does it need, and what must Clippy be allowed to do with it?
+
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
     // The zip is named after a hash of its contents, so every code change results in a new upload.

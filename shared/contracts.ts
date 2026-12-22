@@ -1,6 +1,11 @@
 export const greetingReply = "ik heb je bericht ontvangen, en ik kan aan het werk!";
 export const runtimeEndpointName = "training";
 
+// The working agreement that Clippy learns from ticket 1. Memory stores it per group (actorId) in one fixed
+// session, so every new Runtime session of that group can find it again.
+export const agreement = "Do not upgrade Java or the framework to solve these tickets: Java 25 breaks the legacy sub-library. Use a compatible local fix.";
+export const agreementSession = "working-agreements";
+
 // The Gateway exposes each tool as "<target name>___<tool name>", for example "taskboard___get_ticket".
 export const taskboardTargetName = "taskboard";
 

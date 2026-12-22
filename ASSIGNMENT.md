@@ -1,17 +1,17 @@
-# Assignment 2: AgentCore Gateway
+# Assignment 3: AgentCore Memory
 
-Clippy Ultra runs on AWS, but he has no hands yet: he cannot reach our existing systems.
-Connect him to the taskboard, so he can solve tickets.
+Clippy Ultra can solve tickets now, but he has dementia: every conversation starts from
+scratch. Give him a memory, so he remembers the working agreements he learns.
 
-This branch already contains the solution of assignment 1.
+This branch already contains the solution of assignment 2.
 
 ## Task 1: Switch to this assignment
 
-Discard or stash your changes from assignment 1, then switch branches:
+Discard or stash your changes from assignment 2, then switch branches:
 
 ```shell
 git stash
-git checkout assignment-2
+git checkout assignment-3
 ```
 
 Set the same `stackName` as before in `cdk.json`, then deploy:
@@ -29,31 +29,38 @@ Your stack is updated, and Clippy still answers a greeting:
 npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
 ```
 
-## Task 2: Let Clippy solve ticket 1
+## Task 2: Let Clippy solve ticket 2
+
+Use a new group name, so you start with fresh tickets. Solve ticket 1 first, then ticket 2:
 
 ```shell
-npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile luminis-sandbox
+npm run invoke -- "Los ticket nummer 1 op" groep-memory --profile luminis-sandbox
+npm run invoke -- "Los ticket nummer 2 op" groep-memory --profile luminis-sandbox
 ```
 
-Clippy cannot find the taskboard yet. Find out why and fix it. The problems are in the
-infrastructure code in the `infra` folder. Not every problem is marked with a `TODO`.
-Redeploy after each fix.
-
-The taskboard itself is already deployed by your instructor; you only connect to it.
+For ticket 2, Clippy upgrades to Java 25 and breaks ticket 1 again: he forgot what he
+learned from ticket 1. Find out why and fix it. The problems are in the `infra` and
+`services/agent` folders. Not every problem is marked with a `TODO`.
+Redeploy after each fix, then solve ticket 1 and ticket 2 again.
 
 Stuck? Ask your own AI assistant for a hint.
 
 ### Expected outcome
 
-Clippy explains that upgrading Java breaks a sub-library, and that he fixed the bug
-without upgrading Java:
+Ticket 1 stores the working agreement:
+
+```json
+{ "ticketId": 1, "resolution": "compatible-fix", "agreementStored": true, "…": "…" }
+```
+
+For ticket 2, Clippy remembers it and fixes the bug without upgrading Java or the framework:
 
 ```json
 {
-  "runtimeSessionId": "…",
-  "message": "…",
-  "ticketId": 1,
+  "ticketId": 2,
   "resolution": "compatible-fix",
-  "state": { "ticket1": "solved", "ticket2": "open", "javaVersion": 21, "…": "…" }
+  "memoryUsed": true,
+  "state": { "ticket1": "solved", "ticket2": "solved", "javaVersion": 21, "…": "…" },
+  "…": "…"
 }
 ```

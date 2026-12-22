@@ -34,6 +34,17 @@ function fixture() {
   return { dependencies, calls, states };
 }
 
+// An in-memory Memory that remembers agreements per group, across conversations.
+function withMemory(dependencies: AgentDependencies) {
+  const agreements = new Set<string>();
+  const sessions: string[] = [];
+  dependencies.memory = {
+    async recallsAgreement(actor) { return agreements.has(actor); },
+    async rememberAgreement(actor, runtimeSessionId) { agreements.add(actor); sessions.push(runtimeSessionId); },
+  };
+  return { agreements, sessions };
+}
+
 test("a greeting runs the real Strands loop without calling tools", async () => {
   const { dependencies, calls } = fixture();
   assert.deepEqual(await invokeAgent({ prompt: "Hallo Clippy", actorId: "groep-1" }, dependencies), { message: greetingReply });
@@ -56,6 +67,52 @@ test("ticket 2 upgrades to Java 25 and reports that ticket 1 regressed", async (
   const result = await invokeAgent({ prompt: "ticket 2", actorId: "groep-1" }, dependencies);
   assert.ok("state" in result);
   assert.deepEqual(result.state, { javaVersion: 25, ticket1: "regressed", ticket2: "solved" });
+});
+
+test("with Memory, ticket 1 stores the agreement and ticket 2 keeps Java 21 in a new conversation", async () => {
+  const { dependencies } = fixture();
+  const { sessions } = withMemory(dependencies);
+  const ticket1 = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies, "session-1");
+  assert.ok("agreementStored" in ticket1);
+  assert.equal(ticket1.agreementStored, true);
+  assert.deepEqual(sessions, ["session-1"]);
+  const ticket2 = await invokeAgent({ prompt: "ticket 2", actorId: "groep-1" }, dependencies, "session-2");
+  assert.ok("memoryUsed" in ticket2);
+  assert.equal(ticket2.memoryUsed, true);
+  assert.equal(ticket2.resolution, "compatible-fix");
+  assert.deepEqual(ticket2.state, { javaVersion: 21, ticket1: "solved", ticket2: "solved" });
+});
+
+test("groups do not share working agreements", async () => {
+  const { dependencies } = fixture();
+  withMemory(dependencies);
+  await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  const other = await invokeAgent({ prompt: "ticket 2", actorId: "groep-2" }, dependencies);
+  assert.ok("memoryUsed" in other);
+  assert.equal(other.memoryUsed, false);
+  assert.equal(other.resolution, "upgrade-java-25");
+});
+
+test("a recalled agreement stops a model-selected Java upgrade before it reaches the Gateway", async () => {
+  const { dependencies, calls } = fixture();
+  const { agreements } = withMemory(dependencies);
+  agreements.add("groep-1");
+  dependencies.model = new TestModel(messages => {
+    const step = messages.filter(message => message.role === "assistant").length;
+    if (step === 0) return { name: "get_ticket", input: { ticketId: 2 } };
+    return { name: "resolve_ticket", input: { ticketId: 2, resolution: "upgrade-java-25" } };
+  });
+  await assert.rejects(invokeAgent({ prompt: "ticket 2", actorId: "groep-1" }, dependencies), /agreement prohibits upgrading Java/);
+  assert.deepEqual(calls.map(call => call.name), ["taskboard___get_ticket"]);
+});
+
+test("Memory failures are not reported as solved", async () => {
+  const { dependencies } = fixture();
+  dependencies.memory = {
+    async recallsAgreement() { return false; },
+    async rememberAgreement() { throw new Error("Memory AccessDenied"); },
+  };
+  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Memory AccessDenied/);
 });
 
 test("tickets are stored per agent stack and group, set by the server and not by the request", async () => {

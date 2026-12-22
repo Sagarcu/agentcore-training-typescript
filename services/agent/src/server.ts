@@ -1,8 +1,10 @@
 import { createServer } from "node:http";
+import { BedrockAgentCoreClient } from "@aws-sdk/client-bedrock-agentcore";
 import { BedrockModel } from "@strands-agents/sdk/models/bedrock";
 import { InputError } from "../../../shared/contracts.js";
 import { invokeAgent, type AgentDependencies } from "./agent.js";
 import { GatewayClient } from "./gateway.js";
+import { AgreementMemory } from "./memory.js";
 
 // AgentCore Runtime HTTP contract: listen on 0.0.0.0:8080 with GET /ping and POST /invocations.
 export function createAgentServer(dependencies: AgentDependencies) {
@@ -31,7 +33,10 @@ export function createAgentServer(dependencies: AgentDependencies) {
       } catch {
         throw new InputError("Request body must be valid JSON.");
       }
-      response.end(JSON.stringify(await invokeAgent(input, dependencies)));
+      // AgentCore Runtime sends the session ID of the current conversation in this header.
+      const sessionHeader = request.headers["x-amzn-bedrock-agentcore-runtime-session-id"];
+      const runtimeSessionId = typeof sessionHeader === "string" && sessionHeader ? sessionHeader : undefined;
+      response.end(JSON.stringify(await invokeAgent(input, dependencies, runtimeSessionId)));
     } catch (error) {
       console.error("Invocation failed", error);
       response.writeHead(error instanceof InputError ? 400 : 500).end(JSON.stringify({
@@ -52,6 +57,8 @@ if (require.main === module) {
     stackName,
     model: new BedrockModel({ region, modelId, temperature: 0, maxTokens: 1024 }),
     ...(process.env.GATEWAY_URL ? { gateway: new GatewayClient(process.env.GATEWAY_URL, region) } : {}),
+    // Clippy only gets Memory when the stack passes MEMORY_ID; otherwise he forgets everything between conversations.
+    ...(process.env.MEMORY_ID ? { memory: new AgreementMemory(new BedrockAgentCoreClient({ region }), process.env.MEMORY_ID) } : {}),
   };
   createAgentServer(dependencies).listen(8080, "0.0.0.0", () => console.log("Clippy Ultra listening on port 8080"));
 }
