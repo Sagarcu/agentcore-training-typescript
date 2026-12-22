@@ -53,7 +53,7 @@ npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
 ```
 
 Clippy does not answer yet. Find out why and fix it. The problems are in the
-infrastructure code in the `infra` folder; look for `TODO(assignment-1)`.
+infrastructure code in the `infra` folder. Not every problem is marked with a `TODO`.
 Redeploy after each fix.
 
 Stuck? Ask your own AI assistant for a hint.

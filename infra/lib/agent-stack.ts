@@ -49,8 +49,6 @@ export class ClippyStack extends Stack {
       ],
     });
 
-    // TODO(assignment-1): Clippy runs, but he is not allowed to think yet. Check the Runtime logs in CloudWatch.
-
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
     // The zip is named after a hash of its contents, so every code change results in a new upload.
