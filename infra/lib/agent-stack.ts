@@ -48,6 +48,7 @@ export class ClippyStack extends Stack {
         `arn:aws:bedrock:*::foundation-model/${props.bedrockModelId.replace(/^(eu|us|apac|global)\./, "")}`,
       ],
     });
+    runtimeRole.addToPolicy(bedrockPolicy);
 
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
@@ -102,15 +103,19 @@ export class ClippyStack extends Stack {
     // Create the role and its policies first: AgentCore checks the role's permissions when it creates the Runtime.
     runtime.node.addDependency(runtimeRole);
 
-    // TODO(assignment-1): The Runtime is deployed, but `npm run invoke` cannot reach it yet.
-    // Callers do not invoke a Runtime directly: they use a named endpoint (the "qualifier") that points to a Runtime version.
-    // Which endpoint name does the InvocationUrl below expect? Does this stack create it?
+    // Callers never invoke a Runtime directly, but through a named endpoint: the "qualifier" in the invocation URL.
+    // Without an agentRuntimeVersion, the endpoint always points to the newest Runtime version, so every deploy is
+    // picked up automatically.
+    const endpoint = new agentcore.CfnRuntimeEndpoint(this, "RuntimeEndpoint", {
+      agentRuntimeId: runtime.attrAgentRuntimeId,
+      name: runtimeEndpointName,
+    });
 
     // AgentCore writes each endpoint's logs to /aws/bedrock-agentcore/runtimes/<runtimeId>-<endpointName>. Left to
     // itself, it creates these groups outside CloudFormation: they would survive `npm run destroy` and never expire.
     // Creating them in the stack gives them a retention period and deletes them together with the stack.
     // DEFAULT is the endpoint AgentCore always creates for a Runtime, next to our own endpoint.
-    for (const [id, endpointName] of [["TrainingLogGroup", runtimeEndpointName], ["DefaultLogGroup", "DEFAULT"]] as const) {
+    for (const [id, endpointName] of [["TrainingLogGroup", endpoint.name], ["DefaultLogGroup", "DEFAULT"]] as const) {
       new logs.LogGroup(this, id, {
         logGroupName: `/aws/bedrock-agentcore/runtimes/${runtime.attrAgentRuntimeId}-${endpointName}`,
         retention: logs.RetentionDays.ONE_WEEK,
@@ -127,7 +132,7 @@ export class ClippyStack extends Stack {
     // The ARN is only known after deployment, so CloudFormation must URL-encode it.
     const encodedRuntimeArn = Fn.join("%2F", Fn.split("/", Fn.join("%3A", Fn.split(":", runtime.attrAgentRuntimeArn))));
     new CfnOutput(this, "InvocationUrl", {
-      value: `https://bedrock-agentcore.${this.region}.${this.urlSuffix}/runtimes/${encodedRuntimeArn}/invocations?qualifier=${runtimeEndpointName}`,
+      value: `https://bedrock-agentcore.${this.region}.${this.urlSuffix}/runtimes/${encodedRuntimeArn}/invocations?qualifier=${endpoint.name}`,
       description: "Use npm run invoke: this endpoint requires AWS SigV4 authentication, not a browser GET.",
     });
     // An example IAM policy that gives another user or role permission to call this agent.

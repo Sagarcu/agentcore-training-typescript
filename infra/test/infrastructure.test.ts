@@ -85,6 +85,16 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
       }),
     ]) },
   });
+  template.hasResourceProperties("AWS::BedrockAgentCore::RuntimeEndpoint", { Name: "training" });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
+      Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+      Resource: [
+        "arn:aws:bedrock:eu-west-1:123456789012:inference-profile/eu.amazon.nova-pro-v1:0",
+        "arn:aws:bedrock:*::foundation-model/amazon.nova-pro-v1:0",
+      ],
+    })]) },
+  });
   template.hasOutput("RuntimeArn", { Value: Match.anyValue() });
   for (const endpointName of ["training", "DEFAULT"]) {
     template.hasResource("AWS::Logs::LogGroup", {
