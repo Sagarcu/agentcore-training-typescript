@@ -102,11 +102,12 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
   });
   template.hasOutput("RuntimeArn", { Value: Match.anyValue() });
   for (const endpointName of ["training", "DEFAULT"]) {
-    template.hasResource("AWS::Logs::LogGroup", {
-      DeletionPolicy: "Delete",
+    // LogRetention (not a LogGroup) because AgentCore creates these groups itself, which would make a LogGroup fail with AlreadyExists.
+    template.hasResource("Custom::LogRetention", {
       Properties: {
         LogGroupName: { "Fn::Join": ["", ["/aws/bedrock-agentcore/runtimes/", { "Fn::GetAtt": [Match.anyValue(), "AgentRuntimeId"] }, `-${endpointName}`]] },
         RetentionInDays: 7,
+        RemovalPolicy: "destroy",
       },
     });
   }
@@ -139,7 +140,9 @@ test("an IAM-authenticated Gateway may invoke the shared taskboard Lambda and Cl
     })]) },
   });
   template.hasOutput("GatewayUrl", { Value: Match.anyValue() });
-  template.resourceCountIs("AWS::Lambda::Function", 0);
+  // The only Lambda is CDK's LogRetention helper; the taskboard Lambda is never created here.
+  template.resourceCountIs("AWS::Lambda::Function", 1);
+  template.resourcePropertiesCountIs("AWS::Lambda::Function", { Environment: { Variables: { TASKBOARD_TABLE: Match.anyValue() } } }, 0);
   template.resourceCountIs("AWS::DynamoDB::Table", 0);
 });
 
