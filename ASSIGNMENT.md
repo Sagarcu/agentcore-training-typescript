@@ -15,8 +15,6 @@ Clippy cannot find the taskboard yet. Find out why and fix it. The problems are 
 infrastructure code in the `infra` folder. Not every problem is marked with a `TODO`.
 Redeploy after each fix.
 
-The taskboard itself is already deployed by your instructor; you only connect to it.
-
 Stuck? Ask your own AI assistant for a hint.
 
 ### Expected outcome
