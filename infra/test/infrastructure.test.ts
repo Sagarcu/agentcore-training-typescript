@@ -139,6 +139,21 @@ test("an IAM-authenticated Gateway may invoke the shared taskboard Lambda and Cl
     })]) },
   });
   template.hasOutput("GatewayUrl", { Value: Match.anyValue() });
+  template.hasResourceProperties("AWS::BedrockAgentCore::GatewayTarget", {
+    Name: "taskboard",
+    CredentialProviderConfigurations: [{ CredentialProviderType: "GATEWAY_IAM_ROLE" }],
+    TargetConfiguration: { Mcp: { Lambda: {
+      LambdaArn: { "Fn::ImportValue": taskboardFunctionExport },
+      ToolSchema: { InlinePayload: Match.arrayWith([
+        Match.objectLike({ Name: "get_ticket" }),
+        Match.objectLike({ Name: "resolve_ticket", InputSchema: Match.objectLike({
+          Properties: Match.objectLike({ resolution: Match.anyValue() }),
+          Required: Match.arrayWith(["resolution"]),
+        }) }),
+      ]) },
+    } } },
+  });
+  template.hasResource("AWS::BedrockAgentCore::Runtime", { DependsOn: Match.arrayWith(["TaskboardTarget"]) });
   template.resourceCountIs("AWS::Lambda::Function", 0);
   template.resourceCountIs("AWS::DynamoDB::Table", 0);
 });

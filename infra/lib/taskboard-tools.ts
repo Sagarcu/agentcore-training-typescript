@@ -26,8 +26,9 @@ export const taskboardToolSchema: agentcore.CfnGatewayTarget.ToolDefinitionPrope
         stackName: { type: "string" },
         actorId: { type: "string" },
         ticketId: { type: "integer" },
+        resolution: { type: "string", description: "compatible-fix or upgrade-java-25" },
       },
-      required: ["stackName", "actorId", "ticketId"],
+      required: ["stackName", "actorId", "ticketId", "resolution"],
     },
   },
 ];

@@ -8,7 +8,8 @@ import {
   type StackProps,
 } from "aws-cdk-lib";
 import type { Construct } from "constructs";
-import { runtimeEndpointName } from "../../shared/contracts.js";
+import { runtimeEndpointName, taskboardTargetName } from "../../shared/contracts.js";
+import { taskboardToolSchema } from "./taskboard-tools.js";
 
 interface ClippyStackProps extends StackProps {
   stackName: string;
@@ -73,8 +74,23 @@ export class ClippyStack extends Stack {
       resources: [gateway.attrGatewayArn],
     }));
 
-    // TODO(assignment-2): Clippy can reach the Gateway, but he cannot find the taskboard yet.
-    // A Gateway on its own offers no tools. What connects the instructor's taskboard Lambda to it?
+    // A target connects an existing system to the Gateway. This one offers the taskboard Lambda as MCP tools,
+    // named "<target name>___<tool name>" (for example taskboard___get_ticket). The Gateway invokes the Lambda
+    // with its own role (GATEWAY_IAM_ROLE) and passes the tool name along, so one Lambda can serve several tools.
+    const target = new agentcore.CfnGatewayTarget(this, "TaskboardTarget", {
+      name: taskboardTargetName,
+      gatewayIdentifier: gateway.attrGatewayIdentifier,
+      credentialProviderConfigurations: [{ credentialProviderType: "GATEWAY_IAM_ROLE" }],
+      targetConfiguration: {
+        mcp: {
+          lambda: {
+            lambdaArn: props.taskboardFunctionArn,
+            toolSchema: { inlinePayload: taskboardToolSchema },
+          },
+        },
+      },
+    });
+    target.node.addDependency(gatewayRole);
 
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
@@ -130,7 +146,8 @@ export class ClippyStack extends Stack {
       },
     });
     // Create the role and its policies first: AgentCore checks the role's permissions when it creates the Runtime.
-    runtime.node.addDependency(runtimeRole);
+    // Wait for the target too, so Clippy never starts with a Gateway that offers no tools.
+    runtime.node.addDependency(runtimeRole, target);
 
     // Callers never invoke a Runtime directly, but through a named endpoint: the "qualifier" in the invocation URL.
     // Without an agentRuntimeVersion, the endpoint always points to the newest Runtime version, so every deploy is
