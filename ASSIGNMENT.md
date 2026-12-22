@@ -14,7 +14,7 @@ git stash
 git checkout assignment-3
 ```
 
-Set the same `stackName` as before in `cdk.json`, then deploy:
+Your `cdk.json` from assignment 1 stays as it is. Deploy:
 
 ```shell
 npm ci
