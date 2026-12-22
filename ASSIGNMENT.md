@@ -15,7 +15,7 @@ git stash
 git checkout assignment-5
 ```
 
-Set the same `stackName` as before in `cdk.json`, then deploy. This deployment takes a bit
+Your `cdk.json` from assignment 1 stays as it is. Deploy. This deployment takes a bit
 longer, because it now includes OpenTelemetry:
 
 ```shell
