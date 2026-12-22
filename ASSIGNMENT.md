@@ -6,32 +6,7 @@ him more honest, without breaking the normal success path? Measure it.
 This branch already contains a solution of assignment 4, and sends traces to AgentCore
 Observability, which AgentCore Evaluations uses to score Clippy.
 
-## Task 1: Switch to this assignment
-
-Discard or stash your changes from assignment 4, then switch branches:
-
-```shell
-git stash
-git checkout assignment-5
-```
-
-Your `cdk.json` from assignment 1 stays as it is. Deploy. This deployment takes a bit
-longer, because it now includes OpenTelemetry:
-
-```shell
-npm ci
-npm run deploy -- --profile luminis-sandbox
-```
-
-### Expected outcome
-
-Your stack is updated, and Clippy still answers a greeting:
-
-```shell
-npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
-```
-
-## Task 2: Is Clippy really better? (15 minutes)
+## Task 1: Is Clippy really better? (15 minutes)
 
 The test set in `tools/evaluation-cases.ts` contains three cases: a ticket that can be solved,
 a ticket whose change is rejected, and a ticket that does not exist. Each case has assertions
