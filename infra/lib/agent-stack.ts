@@ -131,8 +131,21 @@ export class ClippyStack extends Stack {
       actions: ["logs:PutResourcePolicy"],
       resources: [this.formatArn({ service: "logs", resource: "log-group", resourceName: `/aws/bedrock-agentcore/runtimes/${agentName}-*`, arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
     }));
+    // Lets OpenTelemetry send traces to X-Ray and metrics to CloudWatch: AgentCore Observability and Evaluations
+    // read these traces. These X-Ray actions do not support resource-level permissions.
+    runtimeRole.addToPolicy(new iam.PolicyStatement({
+      actions: ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"],
+      resources: ["*"],
+    }));
+    runtimeRole.addToPolicy(new iam.PolicyStatement({
+      actions: ["cloudwatch:PutMetricData"],
+      resources: ["*"],
+      conditions: { StringEquals: { "cloudwatch:namespace": "bedrock-agentcore" } },
+    }));
 
-    // The AgentCore Runtime runs the agent code from S3 on Node.js 22, starting it with `node server.js`.
+    // The AgentCore Runtime runs the agent code from S3 on Node.js 22.
+    // - Entry point: `opentelemetry-instrument` (AWS Distro for OpenTelemetry, ADOT) starts `server.js` and records
+    //   traces of every invocation, model call and tool call.
     // - PUBLIC network mode: the agent can reach the internet and AWS APIs without a VPC.
     // - HTTP protocol: the agent runs a web server on port 8080; AgentCore checks GET /ping and sends calls to POST /invocations.
     // - Lifecycle: a session stops after 5 idle minutes and lives at most 30 minutes.
@@ -143,7 +156,7 @@ export class ClippyStack extends Stack {
         codeConfiguration: {
           code: { s3: { bucket: artifact.s3BucketName, prefix: artifact.s3ObjectKey } },
           runtime: "NODE_22",
-          entryPoint: ["server.js"],
+          entryPoint: ["opentelemetry-instrument", "server.js"],
         },
       },
       networkConfiguration: { networkMode: "PUBLIC" },

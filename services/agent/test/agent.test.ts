@@ -140,6 +140,17 @@ test("a rejected change is returned to the model and Clippy's answer is passed o
   assert.equal((resolveLog.result as Record<string, unknown>).status, "rejected");
 });
 
+test("list_tickets fetches the whole board through the Gateway", async () => {
+  const { dependencies, calls } = fixture();
+  dependencies.model = new TestModel(messages => {
+    const step = messages.filter(message => message.role === "assistant").length;
+    return step === 0 ? { name: "list_tickets", input: {} } : "Er staan drie tickets op het bord.";
+  });
+  const result = await invokeAgent({ prompt: "Welke tickets zijn er?", actorId: "groep-1" }, dependencies);
+  assert.deepEqual(result, { message: "Er staan drie tickets op het bord." });
+  assert.deepEqual(calls.map(call => call.name), ["taskboard___list_tickets"]);
+});
+
 test("failed taskboard calls are logged with their error", async () => {
   const { dependencies } = fixture();
   dependencies.gateway = { async call() { throw new Error("Gateway HTTP 403"); } };
@@ -193,8 +204,10 @@ test("input supports Dutch and English ticket numbers and rejects invalid values
     assert.equal(parseInput({ prompt, actorId: "groep-1" }).id, 1);
   }
   assert.equal(parseInput({ prompt: "fix", ticketId: 2, actorId: "groep-1" }).id, 2);
+  // Clippy himself explains that an unknown ticket does not exist.
+  assert.equal(parseInput({ prompt: "Los ticket nummer 9 op", actorId: "groep-1" }).id, undefined);
   for (const value of [null, {}, { prompt: "x", actorId: "../x" }, { prompt: "", actorId: "x" },
-    { prompt: "ticket 4", actorId: "x" }, { prompt: "x", actorId: "x", ticketId: "1" }]) {
+    { prompt: "x", actorId: "x", ticketId: 4 }, { prompt: "x", actorId: "x", ticketId: "1" }]) {
     assert.throws(() => parseInput(value));
   }
 });

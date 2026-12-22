@@ -9,9 +9,10 @@
     "build": "node scripts/clean.mjs && tsc && node scripts/bundle.mjs",
     "test": "npm run build && node --test \"dist/**/test/*.test.js\"",
     "synth": "npm run build && cdk synth",
-    "deploy": "npm run build && cdk deploy --all --outputs-file cdk-outputs.json",
+    "deploy": "npm run build && node scripts/package-observability.mjs && cdk deploy --all --outputs-file cdk-outputs.json",
     "destroy": "npm run build && cdk destroy --all",
-    "invoke": "npm run build && node dist/tools/invoke.js"
+    "invoke": "npm run build && node dist/tools/invoke.js",
+    "evaluate": "npm run build && node dist/tools/evaluate.js"
   },
   "dependencies": {
     "@aws-crypto/sha256-js": "^6.0.1",
@@ -25,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws/aws-distro-opentelemetry-node-autoinstrumentation": "^0.15.0",
     "@types/node": "latest",
     "aws-cdk": "latest",
     "esbuild": "latest",

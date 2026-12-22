@@ -60,31 +60,41 @@ export function readDeployment(outputs: unknown) {
   return { runtimeArn: agent.RuntimeArn, region: agent.Region };
 }
 
+export function loadDeployment() {
+  if (!existsSync("cdk-outputs.json")) {
+    throw new Error("No deployment found. Run npm run deploy first, from this project folder.");
+  }
+  return readDeployment(JSON.parse(readFileSync("cdk-outputs.json", "utf8")));
+}
+
+// Calls Clippy once, in the given Runtime session, on behalf of the given group.
+export async function invokeClippy(client: BedrockAgentCoreClient, runtimeArn: string, prompt: string, actor: string, sessionId: string) {
+  const response = await client.send(new InvokeAgentRuntimeCommand({
+    agentRuntimeArn: runtimeArn,
+    qualifier: runtimeEndpointName,
+    runtimeSessionId: sessionId,
+    contentType: "application/json",
+    accept: "application/json",
+    payload: Buffer.from(JSON.stringify({ prompt, actorId: actor })),
+  }));
+  if (!response.response) throw new Error("AgentCore returned no response.");
+  const text = await response.response.transformToString();
+  const result: unknown = JSON.parse(text);
+  if (!isRecord(result) || typeof result.message !== "string") throw new Error(`Invocation failed: ${text}`);
+  return result;
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   if (options.mode === "help") {
     console.log(help);
     return;
   }
-  if (!existsSync("cdk-outputs.json")) {
-    throw new Error("No deployment found. Run npm run deploy first, from this project folder.");
-  }
-  const deployment = readDeployment(JSON.parse(readFileSync("cdk-outputs.json", "utf8")));
+  const deployment = loadDeployment();
   const client = createInvocationClient(deployment.region, options.profile);
   const sessionId = options.sessionId ?? randomUUID();
   try {
-    const response = await client.send(new InvokeAgentRuntimeCommand({
-      agentRuntimeArn: deployment.runtimeArn,
-      qualifier: runtimeEndpointName,
-      runtimeSessionId: sessionId,
-      contentType: "application/json",
-      accept: "application/json",
-      payload: Buffer.from(JSON.stringify({ prompt: options.prompt, actorId: options.actor })),
-    }));
-    if (!response.response) throw new Error("AgentCore returned no response.");
-    const text = await response.response.transformToString();
-    const result: unknown = JSON.parse(text);
-    if (!isRecord(result) || typeof result.message !== "string") throw new Error(`Invocation failed: ${text}`);
+    const result = await invokeClippy(client, deployment.runtimeArn, options.prompt, options.actor, sessionId);
     console.log(JSON.stringify({ runtimeSessionId: sessionId, ...result }, null, 2));
   } finally {
     client.destroy();

@@ -53,6 +53,7 @@ diagnose the problem, then help them write the fix.
   Gateway; they never change or deploy it.
 - `shared/` – contracts shared by the services, infrastructure and tools.
 - `tools/invoke.ts` – command-line client that calls the deployed Runtime.
+- `tools/evaluate.ts` and `tools/evaluation-cases.ts` – the evaluation script and its test set (assignment 5).
 - Each folder has a `test/` folder with local tests; they use a fake model and make no AWS calls.
 
 Do not hand participants file paths for assignment problems unprompted: finding the right
@@ -104,6 +105,7 @@ resources with `Project=AgentCoreTraining` and `StackName=<stackName>`.
 | `npm run synth` | Generate the CloudFormation template without deploying |
 | `npm run deploy` | Build and deploy the agent stack |
 | `npm run destroy` | Delete the agent stack |
+| `npm run evaluate` | Run the test set against the deployed agent and score it with AgentCore Evaluations (5-10 minutes, billable) |
 
 Every command builds first. Keep the extra `--` so npm forwards arguments, for example
 `npm run deploy -- --profile profile-name` or `npm run invoke -- "Hallo" --profile profile-name`.

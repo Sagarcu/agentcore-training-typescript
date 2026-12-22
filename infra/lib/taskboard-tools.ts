@@ -5,6 +5,18 @@ import type { aws_bedrockagentcore as agentcore } from "aws-cdk-lib";
 // Every call also carries stackName and actorId, so each agent and group works on its own tickets.
 export const taskboardToolSchema: agentcore.CfnGatewayTarget.ToolDefinitionProperty[] = [
   {
+    name: "list_tickets",
+    description: "List every ticket on the training taskboard, including its full history.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        stackName: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["stackName", "actorId"],
+    },
+  },
+  {
     name: "get_ticket",
     description: "Read a ticket from the training taskboard.",
     inputSchema: {

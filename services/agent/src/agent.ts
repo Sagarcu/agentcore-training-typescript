@@ -34,9 +34,10 @@ export function parseInput(value: unknown) {
   const match = /\b(?:ticket|issue)\s*(?:nummer\s*|number\s*|#\s*)?(\d+)\b/i.exec(value.prompt);
   if (value.ticketId !== undefined) {
     id = ticketId(value.ticketId);
-  } else if (match) {
+  } else if (match && [1, 2, 3].includes(Number(match[1]))) {
     id = ticketId(Number(match[1]));
   }
+  // An unknown ticket number in the prompt is left to Clippy: he should explain that it does not exist.
   return { actor, id, prompt: value.prompt };
 }
 
@@ -101,6 +102,10 @@ export async function invokeAgent(input: unknown, dependencies: AgentDependencie
     }
   }
 
+  async function listTickets() {
+    return callTaskboard("list_tickets", {});
+  }
+
   async function readTicket(number: number) {
     const id = ticketId(number);
     if ((requestedTicketId !== undefined && id !== requestedTicketId) || (readTicketId !== undefined && id !== readTicketId)) {
@@ -136,6 +141,12 @@ export async function invokeAgent(input: unknown, dependencies: AgentDependencie
     model: dependencies.model,
     systemPrompt: `${instructions}\nRecalled working agreements: ${hasAgreement ? agreement : "None."}`,
     tools: [
+      tool({
+        name: "list_tickets",
+        description: "List every ticket on the taskboard, including its full history.",
+        inputSchema: z.object({}),
+        callback: () => runTool(() => listTickets()),
+      }),
       tool({
         name: "get_ticket",
         description: "Read a taskboard ticket and its recommended fix. Always read before resolving.",

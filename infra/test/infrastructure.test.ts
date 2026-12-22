@@ -76,7 +76,7 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
   template.hasResourceProperties("AWS::BedrockAgentCore::Runtime", {
     AgentRuntimeName: "test_clippy",
     AgentRuntimeArtifact: { CodeConfiguration: {
-      Runtime: "NODE_22", EntryPoint: ["server.js"], Code: { S3: Match.objectLike({ Bucket: Match.anyValue(), Prefix: Match.anyValue() }) },
+      Runtime: "NODE_22", EntryPoint: ["opentelemetry-instrument", "server.js"], Code: { S3: Match.objectLike({ Bucket: Match.anyValue(), Prefix: Match.anyValue() }) },
     } },
     NetworkConfiguration: { NetworkMode: "PUBLIC" },
     ProtocolConfiguration: "HTTP",
@@ -145,6 +145,7 @@ test("an IAM-authenticated Gateway may invoke the shared taskboard Lambda and Cl
     TargetConfiguration: { Mcp: { Lambda: {
       LambdaArn: { "Fn::ImportValue": taskboardFunctionExport },
       ToolSchema: { InlinePayload: Match.arrayWith([
+        Match.objectLike({ Name: "list_tickets" }),
         Match.objectLike({ Name: "get_ticket" }),
         Match.objectLike({ Name: "resolve_ticket", InputSchema: Match.objectLike({
           Properties: Match.objectLike({ resolution: Match.anyValue() }),
@@ -177,4 +178,15 @@ test("Clippy gets a Memory with 30-day events and may only save and read its own
     })]) },
   });
   template.hasOutput("MemoryId", { Value: Match.anyValue() });
+});
+test("Clippy may send OpenTelemetry traces to X-Ray and metrics to the bedrock-agentcore namespace", () => {
+  const template = Template.fromStack(new ClippyStack(new App(), "test-agent", {
+    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId, taskboardFunctionArn,
+  }));
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([
+      Match.objectLike({ Action: Match.arrayWith(["xray:PutTraceSegments", "xray:PutTelemetryRecords"]), Resource: "*" }),
+      Match.objectLike({ Action: "cloudwatch:PutMetricData", Condition: { StringEquals: { "cloudwatch:namespace": "bedrock-agentcore" } } }),
+    ]) },
+  });
 });
