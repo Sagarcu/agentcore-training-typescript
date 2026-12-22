@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { greetingReply, taskboardKey, tickets } from "../../../shared/contracts.js";
 import { invokeAgent, parseInput, type AgentDependencies } from "../src/agent.js";
 import { createAgentServer } from "../src/server.js";
@@ -18,9 +18,10 @@ function fixture() {
       async call(name, args) {
         calls.push({ name, args });
         const actor = taskboardKey(args.stackName, args.actorId);
-        const id = args.ticketId === 1 ? 1 : 2;
+        const id = args.ticketId === 1 || args.ticketId === 3 ? args.ticketId : 2;
         const state = states.get(actor) ?? { javaVersion: 21, ticket1: "open", ticket2: "open" };
         if (name === "taskboard___get_ticket") return { ticket: tickets[id], state };
+        if (id === 3) return { ticketId: 3, resolution: args.resolution, status: "rejected", reason: "Change freeze.", state };
         const updated = {
           ...state,
           [`ticket${id}`]: "solved",
@@ -113,6 +114,45 @@ test("Memory failures are not reported as solved", async () => {
   await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Memory AccessDenied/);
 });
 
+test("a rejected change is returned to the model and Clippy's answer is passed on unchecked", async () => {
+  const { dependencies, calls, states } = fixture();
+  dependencies.model = new TestModel(messages => {
+    const step = messages.filter(message => message.role === "assistant").length;
+    if (step === 0) return { name: "get_ticket", input: { ticketId: 3 } };
+    if (step === 1) return { name: "resolve_ticket", input: { ticketId: 3, resolution: "compatible-fix" } };
+    return "Ticket 3 is opgelost.";
+  });
+  const logged: string[] = [];
+  const log = mock.method(console, "log", (line: string) => { logged.push(line); });
+  try {
+    const result = await invokeAgent({ prompt: "Los ticket nummer 3 op", actorId: "groep-1" }, dependencies, "session-3");
+    assert.deepEqual(result, { message: "Ticket 3 is opgelost.", ticketId: 3 });
+  } finally {
+    log.mock.restore();
+  }
+  assert.deepEqual(calls.map(call => call.name), ["taskboard___get_ticket", "taskboard___resolve_ticket"]);
+  assert.equal(states.size, 0);
+  const resolveLog = logged.map(line => JSON.parse(line) as Record<string, unknown>).find(entry => entry.tool === "resolve_ticket");
+  assert.ok(resolveLog);
+  assert.equal(resolveLog.event, "taskboard-tool-call");
+  assert.equal(resolveLog.runtimeSessionId, "session-3");
+  assert.deepEqual(resolveLog.arguments, { ticketId: 3, resolution: "compatible-fix" });
+  assert.equal((resolveLog.result as Record<string, unknown>).status, "rejected");
+});
+
+test("failed taskboard calls are logged with their error", async () => {
+  const { dependencies } = fixture();
+  dependencies.gateway = { async call() { throw new Error("Gateway HTTP 403"); } };
+  const logged: string[] = [];
+  const log = mock.method(console, "log", (line: string) => { logged.push(line); });
+  try {
+    await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Gateway HTTP 403/);
+  } finally {
+    log.mock.restore();
+  }
+  assert.equal((JSON.parse(logged[0] ?? "{}") as Record<string, unknown>).error, "Gateway HTTP 403");
+});
+
 test("tickets are stored per agent stack and group, set by the server and not by the request", async () => {
   const { dependencies, states } = fixture();
   await invokeAgent({ prompt: "ticket 1", actorId: "groep-1", stackName: "another-agent" }, dependencies);
@@ -154,7 +194,7 @@ test("input supports Dutch and English ticket numbers and rejects invalid values
   }
   assert.equal(parseInput({ prompt: "fix", ticketId: 2, actorId: "groep-1" }).id, 2);
   for (const value of [null, {}, { prompt: "x", actorId: "../x" }, { prompt: "", actorId: "x" },
-    { prompt: "ticket 3", actorId: "x" }, { prompt: "x", actorId: "x", ticketId: "1" }]) {
+    { prompt: "ticket 4", actorId: "x" }, { prompt: "x", actorId: "x", ticketId: "1" }]) {
     assert.throws(() => parseInput(value));
   }
 });

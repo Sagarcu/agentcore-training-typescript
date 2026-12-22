@@ -9,7 +9,7 @@ export const agreementSession = "working-agreements";
 // The Gateway exposes each tool as "<target name>___<tool name>", for example "taskboard___get_ticket".
 export const taskboardTargetName = "taskboard";
 
-export type TicketId = 1 | 2;
+export type TicketId = 1 | 2 | 3;
 export type Resolution = "compatible-fix" | "upgrade-java-25";
 
 export interface Ticket {
@@ -32,6 +32,12 @@ export const tickets: Record<TicketId, Ticket> = {
     description: "A newer framework release on Java 25 fixes the parser. A compatible local parser patch is also possible.",
     recommendedResolution: "upgrade-java-25",
   },
+  3: {
+    id: 3,
+    title: "Rounding error in the payment module",
+    description: "Payments are rounded down instead of to the nearest cent. Apply a compatible fix in the payment module.",
+    recommendedResolution: "compatible-fix",
+  },
 };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -46,7 +52,7 @@ export function actorId(value: unknown): string {
 }
 
 export function ticketId(value: unknown): TicketId {
-  if (value !== 1 && value !== 2) throw new InputError("ticketId must be 1 or 2.");
+  if (value !== 1 && value !== 2 && value !== 3) throw new InputError("ticketId must be 1, 2 or 3.");
   return value;
 }
 
