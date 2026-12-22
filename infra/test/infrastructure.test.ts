@@ -87,11 +87,12 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
   });
   template.hasOutput("RuntimeArn", { Value: Match.anyValue() });
   for (const endpointName of ["training", "DEFAULT"]) {
-    template.hasResource("AWS::Logs::LogGroup", {
-      DeletionPolicy: "Delete",
+    // LogRetention (not a LogGroup) because AgentCore creates these groups itself, which would make a LogGroup fail with AlreadyExists.
+    template.hasResource("Custom::LogRetention", {
       Properties: {
         LogGroupName: { "Fn::Join": ["", ["/aws/bedrock-agentcore/runtimes/", { "Fn::GetAtt": [Match.anyValue(), "AgentRuntimeId"] }, `-${endpointName}`]] },
         RetentionInDays: 7,
+        RemovalPolicy: "destroy",
       },
     });
   }

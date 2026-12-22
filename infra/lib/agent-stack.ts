@@ -106,12 +106,12 @@ export class ClippyStack extends Stack {
     // Callers do not invoke a Runtime directly: they use a named endpoint (the "qualifier") that points to a Runtime version.
     // Which endpoint name does the InvocationUrl below expect? Does this stack create it?
 
-    // AgentCore writes each endpoint's logs to /aws/bedrock-agentcore/runtimes/<runtimeId>-<endpointName>. Left to
-    // itself, it creates these groups outside CloudFormation: they would survive `npm run destroy` and never expire.
-    // Creating them in the stack gives them a retention period and deletes them together with the stack.
-    // DEFAULT is the endpoint AgentCore always creates for a Runtime, next to our own endpoint.
+    // AgentCore writes each endpoint's logs to /aws/bedrock-agentcore/runtimes/<runtimeId>-<endpointName>, and creates
+    // these log groups itself as soon as the Runtime starts. Left alone, they never expire and survive `npm run destroy`.
+    // LogRetention gives them a retention period, whether AgentCore already created them or not, and deletes them
+    // together with the stack. DEFAULT is the endpoint AgentCore always creates for a Runtime, next to our own endpoint.
     for (const [id, endpointName] of [["TrainingLogGroup", runtimeEndpointName], ["DefaultLogGroup", "DEFAULT"]] as const) {
-      new logs.LogGroup(this, id, {
+      new logs.LogRetention(this, id, {
         logGroupName: `/aws/bedrock-agentcore/runtimes/${runtime.attrAgentRuntimeId}-${endpointName}`,
         retention: logs.RetentionDays.ONE_WEEK,
         removalPolicy: RemovalPolicy.DESTROY,
