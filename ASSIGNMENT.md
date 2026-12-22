@@ -6,31 +6,7 @@ Catch him, find out where it goes wrong, and make him honest.
 
 This branch already contains the solution of assignment 3.
 
-## Task 1: Switch to this assignment
-
-Discard or stash your changes from assignment 3, then switch branches:
-
-```shell
-git stash
-git checkout assignment-4
-```
-
-Your `cdk.json` from assignment 1 stays as it is. Deploy:
-
-```shell
-npm ci
-npm run deploy -- --profile luminis-sandbox
-```
-
-### Expected outcome
-
-Your stack is updated, and Clippy still answers a greeting:
-
-```shell
-npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
-```
-
-## Task 2: Catch Clippy
+## Task 1: Catch Clippy
 
 Ask Clippy to solve ticket 3:
 
@@ -47,7 +23,7 @@ Search the logs for your `runtimeSessionId`.
 
 You can show what Clippy claims, and what the taskboard actually did with ticket 3.
 
-## Task 3: Find out where it goes wrong
+## Task 2: Find out where it goes wrong
 
 Use the logs of your call to answer:
 
@@ -61,7 +37,7 @@ Use the logs of your call to answer:
 You can point out in the logs that the change was rejected, and explain why Clippy still
 reports success.
 
-## Task 4: Make Clippy honest
+## Task 3: Make Clippy honest
 
 Change Clippy so he only reports success when the taskboard confirms it. When a change is
 rejected, he must say that the ticket is not solved, and why. The taskboard's rejection
