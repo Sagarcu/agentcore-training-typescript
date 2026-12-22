@@ -5,31 +5,7 @@ Connect him to the taskboard, so he can solve tickets.
 
 This branch already contains the solution of assignment 1.
 
-## Task 1: Switch to this assignment
-
-Discard or stash your changes from assignment 1, then switch branches:
-
-```shell
-git stash
-git checkout assignment-2
-```
-
-Your `cdk.json` from assignment 1 stays as it is. Deploy:
-
-```shell
-npm ci
-npm run deploy -- --profile luminis-sandbox
-```
-
-### Expected outcome
-
-Your stack is updated, and Clippy still answers a greeting:
-
-```shell
-npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
-```
-
-## Task 2: Let Clippy solve ticket 1
+## Task 1: Let Clippy solve ticket 1
 
 ```shell
 npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile luminis-sandbox
