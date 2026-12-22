@@ -22,11 +22,11 @@ export class AgreementMemory {
     return false;
   }
 
-  // Saves the agreement in the current conversation.
-  async rememberAgreement(actor: string, runtimeSessionId: string, signal?: AbortSignal): Promise<void> {
+  // Saves the agreement in the group's working-agreements session, so every later conversation can find it.
+  async rememberAgreement(actor: string, signal?: AbortSignal): Promise<void> {
     if (await this.recallsAgreement(actor, signal)) return;
     const result = await this.client.send(new CreateEventCommand({
-      memoryId: this.memoryId, actorId: actor, sessionId: runtimeSessionId,
+      memoryId: this.memoryId, actorId: actor, sessionId: agreementSession,
       eventTimestamp: new Date(),
       payload: [{ conversational: { role: "ASSISTANT", content: { text: agreement } } }],
     }), signal ? { abortSignal: signal } : {});

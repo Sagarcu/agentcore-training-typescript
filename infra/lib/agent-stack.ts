@@ -92,9 +92,18 @@ export class ClippyStack extends Stack {
     });
     target.node.addDependency(gatewayRole);
 
-    // TODO(assignment-3): Clippy forgets the working agreement from ticket 1 as soon as a conversation ends.
-    // The agent code in services/agent already knows how to use AgentCore Memory, but only when it receives a
-    // MEMORY_ID. Which resource does it need, and what must Clippy be allowed to do with it?
+    // AgentCore Memory stores Clippy's working agreements per group, so he still knows them in a new conversation.
+    // Short-term memory events expire after 30 days.
+    const memory = new agentcore.CfnMemory(this, "Memory", {
+      name: `${agentName}_memory`,
+      eventExpiryDuration: 30,
+      description: "Clippy working agreements, persisted per group across Runtime sessions.",
+    });
+    // Clippy may save (CreateEvent) and read (ListEvents) events in this Memory only.
+    runtimeRole.addToPolicy(new iam.PolicyStatement({
+      actions: ["bedrock-agentcore:CreateEvent", "bedrock-agentcore:ListEvents"],
+      resources: [memory.attrMemoryArn],
+    }));
 
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
@@ -145,6 +154,7 @@ export class ClippyStack extends Stack {
         TRAINING_REGION: this.region,
         BEDROCK_MODEL_ID: props.bedrockModelId,
         GATEWAY_URL: gateway.attrGatewayUrl,
+        MEMORY_ID: memory.attrMemoryId,
         // Clippy's tickets are stored under this name in the shared taskboard.
         STACK_NAME: props.stackName,
       },
@@ -180,6 +190,7 @@ export class ClippyStack extends Stack {
     // Informational only: nothing reads the outputs below, but they help when inspecting or calling the agent yourself.
     new CfnOutput(this, "BedrockModelId", { value: props.bedrockModelId });
     new CfnOutput(this, "GatewayUrl", { value: gateway.attrGatewayUrl });
+    new CfnOutput(this, "MemoryId", { value: memory.attrMemoryId });
     // The ARN is only known after deployment, so CloudFormation must URL-encode it.
     const encodedRuntimeArn = Fn.join("%2F", Fn.split("/", Fn.join("%3A", Fn.split(":", runtime.attrAgentRuntimeArn))));
     new CfnOutput(this, "InvocationUrl", {

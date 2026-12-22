@@ -22,7 +22,7 @@ export interface AgentDependencies {
   gateway?: { call(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> };
   memory?: {
     recallsAgreement(actor: string, signal?: AbortSignal): Promise<boolean>;
-    rememberAgreement(actor: string, runtimeSessionId: string, signal?: AbortSignal): Promise<void>;
+    rememberAgreement(actor: string, signal?: AbortSignal): Promise<void>;
   };
 }
 
@@ -115,7 +115,7 @@ export async function invokeAgent(input: unknown, dependencies: AgentDependencie
     resolvedTicket = verifyResolution(result, id, resolution);
     // Ticket 1 teaches the working agreement, so Clippy stores it for later conversations.
     if (id === 1 && dependencies.memory) {
-      await dependencies.memory.rememberAgreement(actor, runtimeSessionId, signal);
+      await dependencies.memory.rememberAgreement(actor, signal);
       agreementStored = true;
     }
     return { ...result, agreementStored };

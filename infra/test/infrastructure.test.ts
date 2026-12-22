@@ -80,7 +80,7 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
     } },
     NetworkConfiguration: { NetworkMode: "PUBLIC" },
     ProtocolConfiguration: "HTTP",
-    EnvironmentVariables: { TRAINING_REGION: "eu-west-1", BEDROCK_MODEL_ID: modelId, GATEWAY_URL: Match.anyValue(), STACK_NAME: "test-clippy" },
+    EnvironmentVariables: { TRAINING_REGION: "eu-west-1", BEDROCK_MODEL_ID: modelId, GATEWAY_URL: Match.anyValue(), MEMORY_ID: Match.anyValue(), STACK_NAME: "test-clippy" },
   });
   template.hasResourceProperties("AWS::IAM::Policy", {
     PolicyDocument: { Statement: Match.arrayWith([
@@ -163,4 +163,18 @@ test("participant agent stacks import the shared taskboard instead of creating i
   template.hasResourceProperties("AWS::IAM::Policy", {
     PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({ Resource: { "Fn::ImportValue": taskboardFunctionExport } })]) },
   });
+});
+
+test("Clippy gets a Memory with 30-day events and may only save and read its own events", () => {
+  const template = Template.fromStack(new ClippyStack(new App(), "test-agent", {
+    env: { account: "123456789012", region: "eu-west-1" }, stackName: "test-clippy", bedrockModelId: modelId, taskboardFunctionArn,
+  }));
+  template.hasResourceProperties("AWS::BedrockAgentCore::Memory", { Name: "test_clippy_memory", EventExpiryDuration: 30 });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
+      Action: ["bedrock-agentcore:CreateEvent", "bedrock-agentcore:ListEvents"],
+      Resource: { "Fn::GetAtt": [Match.anyValue(), "MemoryArn"] },
+    })]) },
+  });
+  template.hasOutput("MemoryId", { Value: Match.anyValue() });
 });

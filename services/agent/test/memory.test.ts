@@ -34,9 +34,10 @@ test("Memory saves the agreement once, as a confirmed event for the group", asyn
     return { event: { eventId: "event-1" } };
   });
   try {
-    await new AgreementMemory(client, "memory-test").rememberAgreement("groep-1", "session-1");
+    await new AgreementMemory(client, "memory-test").rememberAgreement("groep-1");
     assert.equal(created.length, 1);
     assert.equal(created[0]?.input.actorId, "groep-1");
+    assert.equal(created[0]?.input.sessionId, agreementSession);
     assert.deepEqual(created[0]?.input.payload, [{ conversational: { role: "ASSISTANT", content: { text: agreement } } }]);
     send.mock.mockImplementation(async () => { throw new Error("Denied"); });
     await assert.rejects(new AgreementMemory(client, "memory-test").recallsAgreement("groep-1"), /Denied/);

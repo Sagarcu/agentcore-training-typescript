@@ -37,12 +37,11 @@ function fixture() {
 // An in-memory Memory that remembers agreements per group, across conversations.
 function withMemory(dependencies: AgentDependencies) {
   const agreements = new Set<string>();
-  const sessions: string[] = [];
   dependencies.memory = {
     async recallsAgreement(actor) { return agreements.has(actor); },
-    async rememberAgreement(actor, runtimeSessionId) { agreements.add(actor); sessions.push(runtimeSessionId); },
+    async rememberAgreement(actor) { agreements.add(actor); },
   };
-  return { agreements, sessions };
+  return { agreements };
 }
 
 test("a greeting runs the real Strands loop without calling tools", async () => {
@@ -71,11 +70,10 @@ test("ticket 2 upgrades to Java 25 and reports that ticket 1 regressed", async (
 
 test("with Memory, ticket 1 stores the agreement and ticket 2 keeps Java 21 in a new conversation", async () => {
   const { dependencies } = fixture();
-  const { sessions } = withMemory(dependencies);
+  withMemory(dependencies);
   const ticket1 = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies, "session-1");
   assert.ok("agreementStored" in ticket1);
   assert.equal(ticket1.agreementStored, true);
-  assert.deepEqual(sessions, ["session-1"]);
   const ticket2 = await invokeAgent({ prompt: "ticket 2", actorId: "groep-1" }, dependencies, "session-2");
   assert.ok("memoryUsed" in ticket2);
   assert.equal(ticket2.memoryUsed, true);
