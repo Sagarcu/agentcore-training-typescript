@@ -8,9 +8,9 @@
   "scripts": {
     "build": "node scripts/clean.mjs && tsc && node scripts/bundle.mjs",
     "test": "npm run build && node --test \"dist/**/test/*.test.js\"",
-    "synth": "npm run build && cdk synth",
-    "deploy": "npm run build && cdk deploy --all --outputs-file cdk-outputs.json",
-    "destroy": "npm run build && cdk destroy --all",
+    "synth": "node scripts/check-config.mjs && npm run build && cdk synth",
+    "deploy": "node scripts/check-config.mjs && npm run build && cdk deploy --all --outputs-file cdk-outputs.json",
+    "destroy": "node scripts/check-config.mjs && npm run build && cdk destroy --all",
     "invoke": "npm run build && node dist/tools/invoke.js"
   },
   "dependencies": {

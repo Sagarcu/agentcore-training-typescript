@@ -35,7 +35,15 @@ aws sso login --profile luminis-sandbox
 
 ## Task 2: Deploy Clippy
 
-Set your `stackName` in `cdk.json`, then deploy:
+Copy the settings template once, and set your own `stackName` in `cdk.json`: a unique name of 3-30
+lowercase letters, digits or hyphens, for example `mathieu-20261209`. Your `cdk.json` is not in git, so
+you keep it when you switch to the next assignment.
+
+```shell
+cp cdk.template.json cdk.json
+```
+
+Then deploy:
 
 ```shell
 npm ci
