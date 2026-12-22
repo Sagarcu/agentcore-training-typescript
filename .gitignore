@@ -3,5 +3,7 @@ dist/
 build/
 cdk.out/
 cdk-outputs.json
+# Your own settings, copied from cdk.template.json. Ignored, so it stays when you switch branches.
+cdk.json
 *.tsbuildinfo
 .env

@@ -90,7 +90,8 @@ aws sts get-caller-identity --profile luminis-sandbox
 
 ### Deployment name
 
-`stackName` in `cdk.json` must be replaced: 3-30 lowercase letters, digits or hyphens,
+Participants copy `cdk.template.json` to `cdk.json` once (`cp cdk.template.json cdk.json`). Their `cdk.json`
+is gitignored, so it stays the same when they switch branches. Its `stackName` must be replaced: 3-30 lowercase letters, digits or hyphens,
 starting with a letter, unique in the sandbox (for example `mathieu-20261209`). Keep it for
 the whole training; changing it creates a new deployment and leaves the old one behind.
 It can also be passed as `-c stackName=<name>`. The Region comes from `cdk.json`
@@ -118,12 +119,13 @@ The Runtime endpoint is an IAM-authenticated API, not a website.
 
 Each `assignment-N` branch contains the solution of the previous assignment; participants'
 own changes are not carried over. Commit or `git stash` changes, `git checkout assignment-N`,
-set the same `stackName` again, then `npm ci` and `npm run deploy` to update the existing stack.
+then `npm ci` and `npm run deploy` to update the existing stack. Their `cdk.json` stays as it is.
 
 ### Common problems
 
 | Problem | What to check |
 | --- | --- |
+| `cdk.json not found` | Run `cp cdk.template.json cdk.json` once |
 | `Set your project name` | Set `stackName` in `cdk.json` |
 | No deployment found | Run `npm run deploy` from the project folder |
 | AWS credentials expired | Run `aws sso login --profile luminis-sandbox` again |
