@@ -58,6 +58,7 @@ test("participant deployment creates one tagged agent stack", () => {
   const artifact = app.synth().getStackArtifact(agent.artifactId);
   assert.equal(artifact.tags.StackName, name);
   assert.equal(artifact.tags.Project, "AgentCoreTraining");
+  assert.match(String(Template.fromStack(agent).toJSON().Description), /AgentCore Training/);
 });
 
 test("deploys a Node.js code-zip Runtime with logging permissions", () => {
@@ -85,6 +86,15 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
     ]) },
   });
   template.hasOutput("RuntimeArn", { Value: Match.anyValue() });
+  for (const endpointName of ["training", "DEFAULT"]) {
+    template.hasResource("AWS::Logs::LogGroup", {
+      DeletionPolicy: "Delete",
+      Properties: {
+        LogGroupName: { "Fn::Join": ["", ["/aws/bedrock-agentcore/runtimes/", { "Fn::GetAtt": [Match.anyValue(), "AgentRuntimeId"] }, `-${endpointName}`]] },
+        RetentionInDays: 7,
+      },
+    });
+  }
   template.hasOutput("BedrockModelId", { Value: modelId });
   assert.ok(JSON.stringify(template.toJSON().Outputs.InvocationUrl.Value).includes("%2F"));
   app.synth();

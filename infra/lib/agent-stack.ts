@@ -1,12 +1,14 @@
 import { join } from "node:path";
 import {
-  Stack, CfnOutput, Fn, ArnFormat,
+  Stack, CfnOutput, Fn, ArnFormat, RemovalPolicy,
   aws_bedrockagentcore as agentcore,
   aws_iam as iam,
+  aws_logs as logs,
   aws_s3_assets as assets,
   type StackProps,
 } from "aws-cdk-lib";
 import type { Construct } from "constructs";
+import { runtimeEndpointName } from "../../shared/contracts.js";
 
 interface ClippyStackProps extends StackProps {
   stackName: string;
@@ -15,11 +17,18 @@ interface ClippyStackProps extends StackProps {
 
 export class ClippyStack extends Stack {
   constructor(scope: Construct, id: string, props: ClippyStackProps) {
-    super(scope, id, { ...props, stackName: `agentcore-training-${props.stackName}-agent` });
+    super(scope, id, {
+      description: "Clippy Ultra agent for the AWS Bedrock AgentCore Training.",
+      ...props,
+      stackName: `agentcore-training-${props.stackName}-agent`,
+    });
     if (!/^(?:(?:eu|us|apac|global)\.)?[a-z0-9-]+\.[a-z0-9.:-]+$/.test(props.bedrockModelId)) {
       throw new Error("bedrockModelId must be a foundation model ID or system inference profile ID, not an ARN.");
     }
+    // Runtime names may contain letters, digits and underscores, but no hyphens.
     const agentName = props.stackName.replaceAll("-", "_");
+    // Who may assume the Runtime role: only the AgentCore service, and only on behalf of this account.
+    // The conditions stop AgentCore resources in other accounts from borrowing this role ("confused deputy").
     const agentCoreService = new iam.ServicePrincipal("bedrock-agentcore.amazonaws.com", {
       conditions: {
         StringEquals: { "aws:SourceAccount": this.account },
@@ -39,12 +48,19 @@ export class ClippyStack extends Stack {
         `arn:aws:bedrock:*::foundation-model/${props.bedrockModelId.replace(/^(eu|us|apac|global)\./, "")}`,
       ],
     });
+
     // TODO(assignment-1): Clippy runs, but he is not allowed to think yet. Check the Runtime logs in CloudWatch.
 
+    // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
+    // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
+    // The zip is named after a hash of its contents, so every code change results in a new upload.
     const artifact = new assets.Asset(this, "RuntimeCode", {
       path: join(process.cwd(), "build", "agent"),
     });
+    // The Runtime downloads the code zip from S3 using its role, so the role needs read access to it.
     artifact.grantRead(runtimeRole);
+
+    // Lets the Runtime write Clippy's logs to CloudWatch under /aws/bedrock-agentcore/runtimes/.
     runtimeRole.addToPolicy(new iam.PolicyStatement({
       actions: ["logs:DescribeLogStreams", "logs:CreateLogGroup"],
       resources: [this.formatArn({ service: "logs", resource: "log-group", resourceName: "/aws/bedrock-agentcore/runtimes/*", arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
@@ -62,6 +78,11 @@ export class ClippyStack extends Stack {
       resources: [this.formatArn({ service: "logs", resource: "log-group", resourceName: `/aws/bedrock-agentcore/runtimes/${agentName}-*`, arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
     }));
 
+    // The AgentCore Runtime runs the agent code from S3 on Node.js 22, starting it with `node server.js`.
+    // - PUBLIC network mode: the agent can reach the internet and AWS APIs without a VPC.
+    // - HTTP protocol: the agent runs a web server on port 8080; AgentCore checks GET /ping and sends calls to POST /invocations.
+    // - Lifecycle: a session stops after 5 idle minutes and lives at most 30 minutes.
+    // - Environment variables: configuration that the agent code reads at startup.
     const runtime = new agentcore.CfnRuntime(this, "Runtime", {
       agentRuntimeName: agentName,
       agentRuntimeArtifact: {
@@ -80,21 +101,38 @@ export class ClippyStack extends Stack {
         BEDROCK_MODEL_ID: props.bedrockModelId,
       },
     });
+    // Create the role and its policies first: AgentCore checks the role's permissions when it creates the Runtime.
     runtime.node.addDependency(runtimeRole);
 
     // TODO(assignment-1): The Runtime is deployed, but `npm run invoke` cannot reach it yet.
     // Callers do not invoke a Runtime directly: they use a named endpoint (the "qualifier") that points to a Runtime version.
     // Which endpoint name does the InvocationUrl below expect? Does this stack create it?
 
+    // AgentCore writes each endpoint's logs to /aws/bedrock-agentcore/runtimes/<runtimeId>-<endpointName>. Left to
+    // itself, it creates these groups outside CloudFormation: they would survive `npm run destroy` and never expire.
+    // Creating them in the stack gives them a retention period and deletes them together with the stack.
+    // DEFAULT is the endpoint AgentCore always creates for a Runtime, next to our own endpoint.
+    for (const [id, endpointName] of [["TrainingLogGroup", runtimeEndpointName], ["DefaultLogGroup", "DEFAULT"]] as const) {
+      new logs.LogGroup(this, id, {
+        logGroupName: `/aws/bedrock-agentcore/runtimes/${runtime.attrAgentRuntimeId}-${endpointName}`,
+        retention: logs.RetentionDays.ONE_WEEK,
+        removalPolicy: RemovalPolicy.DESTROY,
+      });
+    }
+
+    // Outputs are values that CloudFormation shows after deployment. `npm run deploy` writes them to cdk-outputs.json.
+    // Required: `npm run invoke` reads RuntimeArn and Region from that file to find the agent.
     new CfnOutput(this, "RuntimeArn", { value: runtime.attrAgentRuntimeArn });
     new CfnOutput(this, "Region", { value: this.region });
+    // Informational only: nothing reads the outputs below, but they help when inspecting or calling the agent yourself.
     new CfnOutput(this, "BedrockModelId", { value: props.bedrockModelId });
     // The ARN is only known after deployment, so CloudFormation must URL-encode it.
     const encodedRuntimeArn = Fn.join("%2F", Fn.split("/", Fn.join("%3A", Fn.split(":", runtime.attrAgentRuntimeArn))));
     new CfnOutput(this, "InvocationUrl", {
-      value: `https://bedrock-agentcore.${this.region}.${this.urlSuffix}/runtimes/${encodedRuntimeArn}/invocations?qualifier=training`,
+      value: `https://bedrock-agentcore.${this.region}.${this.urlSuffix}/runtimes/${encodedRuntimeArn}/invocations?qualifier=${runtimeEndpointName}`,
       description: "Use npm run invoke: this endpoint requires AWS SigV4 authentication, not a browser GET.",
     });
+    // An example IAM policy that gives another user or role permission to call this agent.
     new CfnOutput(this, "InvokePolicy", {
       value: this.toJsonString({
         Version: "2012-10-17",
