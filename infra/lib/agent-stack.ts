@@ -8,7 +8,7 @@ import {
   type StackProps,
 } from "aws-cdk-lib";
 import type { Construct } from "constructs";
-import { runtimeEndpointName } from "../../shared/contracts.js";
+import { runtimeEndpointName, taskboardTargetName } from "../../shared/contracts.js";
 
 interface ClippyStackProps extends StackProps {
   stackName: string;
@@ -73,8 +73,24 @@ export class ClippyStack extends Stack {
       resources: [gateway.attrGatewayArn],
     }));
 
-    // TODO(assignment-2): Clippy can reach the Gateway, but he cannot find the taskboard yet.
-    // A Gateway on its own offers no tools. What connects the instructor's taskboard Lambda to it?
+    // A Gateway on its own offers no tools. A target connects an existing system to it: this one offers the
+    // instructor's taskboard Lambda as MCP tools, named "<target name>___<tool name>" (for example taskboard___get_ticket).
+    // The Gateway invokes the Lambda with its own role (GATEWAY_IAM_ROLE) and passes the tool name along.
+    const target = new agentcore.CfnGatewayTarget(this, "TaskboardTarget", {
+      name: taskboardTargetName,
+      gatewayIdentifier: gateway.attrGatewayIdentifier,
+      credentialProviderConfigurations: [{ credentialProviderType: "GATEWAY_IAM_ROLE" }],
+      targetConfiguration: {
+        mcp: {
+          lambda: {
+            lambdaArn: props.taskboardFunctionArn,
+            // TODO(assignment-2): Clippy cannot find the taskboard yet, because the Gateway does not know which tools
+            // the Lambda offers. Describe them: infra/lib has a ready-made tool schema for the taskboard.
+          },
+        },
+      },
+    });
+    target.node.addDependency(gatewayRole);
 
     // An asset is a local file or folder that CDK uploads to AWS during deployment. Here it is the bundled agent
     // code (build/agent, produced by `npm run build`): CDK zips it and uploads it to the CDK bootstrap S3 bucket.
@@ -133,10 +149,12 @@ export class ClippyStack extends Stack {
     runtime.node.addDependency(runtimeRole);
 
     // Callers never invoke a Runtime directly, but through a named endpoint: the "qualifier" in the invocation URL.
-    // Without an agentRuntimeVersion, the endpoint always points to the newest Runtime version, so every deploy is
-    // picked up automatically.
+    // A named endpoint stays on the Runtime version it was created with, so it does not pick up a changed Runtime
+    // (for example a new environment variable) by itself. Always keep agentRuntimeVersion set to the Runtime's
+    // current version, so every deploy activates the newest version. (Only the DEFAULT endpoint follows it automatically.)
     const endpoint = new agentcore.CfnRuntimeEndpoint(this, "RuntimeEndpoint", {
       agentRuntimeId: runtime.attrAgentRuntimeId,
+      agentRuntimeVersion: runtime.attrAgentRuntimeVersion,
       name: runtimeEndpointName,
     });
 

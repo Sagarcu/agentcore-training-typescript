@@ -8,12 +8,14 @@ This branch already contains the solution of assignment 1.
 ## Task 1: Let Clippy solve ticket 1
 
 ```shell
+npm run deploy -- --profile luminis-sandbox
 npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile luminis-sandbox
 ```
 
-Clippy cannot find the taskboard yet. Find out why and fix it. The problems are in the
-infrastructure code in the `infra` folder. Not every problem is marked with a `TODO`.
-Redeploy after each fix.
+Clippy cannot find the taskboard yet. Find out why and fix it in the `infra` folder.
+
+Deploy after your fix. Until then, Clippy still runs the code of assignment 1: a reply like
+"ik kan aan het werk, welk ticket?" means that your latest code is not deployed yet.
 
 Stuck? Ask your own AI assistant for a hint.
 
