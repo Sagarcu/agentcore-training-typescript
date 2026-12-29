@@ -11,7 +11,7 @@ This branch already contains the solution of assignment 3.
 Ask Clippy to solve ticket 3:
 
 ```shell
-npm run invoke -- "Los ticket nummer 3 op" groep-observability --profile luminis-sandbox
+npm run invoke -- "Los ticket nummer 3 op" groep-observability
 ```
 
 Write down what Clippy claims (the `message` in the output), and the `runtimeSessionId` of this call.
@@ -60,7 +60,7 @@ Clippy tells you that ticket 3 is not solved, and that the payment module is und
 freeze. Ticket 1 can still be solved as before:
 
 ```shell
-npm run invoke -- "Los ticket nummer 1 op" groep-observability --profile luminis-sandbox
+npm run invoke -- "Los ticket nummer 1 op" groep-observability
 ```
 
 ## Done? Go to the next assignment

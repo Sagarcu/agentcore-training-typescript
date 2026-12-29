@@ -105,15 +105,17 @@ may answer them directly.
 
 ### Logging in
 
-Participants run `aws configure sso --profile luminis-sandbox` once (session name
+Participants run `aws configure sso --profile clippy-sandbox` once (session name
 `luminis`, start URL `https://luminis.awsapps.com/start`, SSO Region `eu-west-1`, account
-`aws-amsterdam-sandbox`, default role, client Region `eu-west-1`). They do not set
-environment variables; every command passes `--profile luminis-sandbox` instead, which
-works the same on Windows and macOS. When the SSO session has expired:
+`aws-amsterdam-sandbox`, default role, client Region `eu-west-1`). Then, in every terminal window, they select the profile once with the `AWS_PROFILE` environment
+variable, so no command needs `--profile` (macOS, Linux and Git Bash: `export AWS_PROFILE=clippy-sandbox`;
+Windows PowerShell: `$env:AWS_PROFILE = "clippy-sandbox"`; Windows cmd: `set AWS_PROFILE=clippy-sandbox`).
+The variable only lives in that terminal window, so a new window needs it again. `--profile <name>`
+still works and overrides it for one command. When the SSO session has expired:
 
 ```shell
-aws sso login --profile luminis-sandbox
-aws sts get-caller-identity --profile luminis-sandbox
+aws sso login
+aws sts get-caller-identity
 ```
 
 ### Deployment name
@@ -140,7 +142,8 @@ resources with `Project=AgentCoreTraining` and `StackName=<stackName>`.
 | `npm run destroy` | Delete the agent stack |
 
 Every command builds first. Keep the extra `--` so npm forwards arguments, for example
-`npm run deploy -- --profile profile-name` or `npm run invoke -- "Hallo" --profile profile-name`.
+`npm run invoke -- "Hallo"`. With `AWS_PROFILE` set (see Logging in) no `--profile` is needed; add
+`--profile profile-name` to override it for one command.
 The Runtime endpoint is an IAM-authenticated API, not a website.
 
 ### Switching assignments
@@ -156,7 +159,8 @@ then `npm ci` and `npm run deploy` to update the existing stack. Their `cdk.json
 | `cdk.json not found` | Run `cp cdk.template.json cdk.json` once |
 | `Set your project name` | Set `stackName` in `cdk.json` |
 | No deployment found | Run `npm run deploy` from the project folder |
-| AWS credentials expired | Run `aws sso login --profile luminis-sandbox` again |
+| AWS credentials expired | Run `aws sso login` again |
+| `Unable to locate credentials` or `profile could not be found` | `AWS_PROFILE` is not set in this terminal window (check with `echo $AWS_PROFILE`, in PowerShell `$env:AWS_PROFILE`): set it again |
 | Deployment denied | Ask the instructor about bootstrap and deployment permissions |
 | `No export named agentcore-training-taskboard-function-arn` | The instructor has not deployed the shared taskboard in this account and Region yet |
 | Clippy does not answer | That is the assignment: hints until the participant has a diagnosis |
