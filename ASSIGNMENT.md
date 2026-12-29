@@ -55,3 +55,14 @@ freeze. Ticket 1 can still be solved as before:
 ```shell
 npm run invoke -- "Los ticket nummer 1 op" groep-observability --profile luminis-sandbox
 ```
+
+## Done? Go to the next assignment
+
+Run `git stash` before you switch branches. The next branch already contains the solution of this
+assignment, so your changes are not carried over, and without stashing `git checkout` can fail with
+conflicts. Then:
+
+```shell
+git stash
+git checkout assignment-5
+```
