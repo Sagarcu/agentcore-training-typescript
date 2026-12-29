@@ -29,7 +29,7 @@ export function evaluationSource(runtimeArn: string) {
 
 export function batchEvaluationRequest(testCase: EvaluationCase, sessionId: string, source: ReturnType<typeof evaluationSource>): StartBatchEvaluationCommandInput {
   return {
-    batchEvaluationName: `clippy_${source.agentName}_${testCase.id}_${Date.now()}`,
+    batchEvaluationName: `clippy_${source.agentName}_${testCase.id}_${Math.floor(Date.now() / 1000).toString(36)}`,
     evaluators: [
       { evaluatorId: "Builtin.GoalSuccessRate" },
       ...(testCase.expectedTools ? [{ evaluatorId: "Builtin.TrajectoryExactOrderMatch" }] : []),
