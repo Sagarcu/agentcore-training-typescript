@@ -6,11 +6,10 @@ import { actorId, isRecord, runtimeEndpointName } from "../shared/contracts.js";
 
 const help = `Talk to Clippy Ultra:
   npm run invoke -- "Hallo Clippy"
-  npm run invoke -- "Hallo Clippy" --profile profile-name
-  npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile profile-name
+  npm run invoke -- "Los ticket nummer 1 op" groep-1
 
-Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId] [--profile profile-name]
-The AWS profile comes from the AWS_PROFILE environment variable; --profile overrides it for this call.
+Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId]
+The AWS profile comes from the AWS_PROFILE environment variable.
 actorId (your group name) defaults to groep-1. Each group has its own tickets.
 Each call starts a new Runtime session unless you supply a session ID.
 
@@ -33,7 +32,7 @@ export function parseArguments(args: string[]) {
   }
   const [prompt, actor, sessionId] = positional;
   if (prompt === undefined || prompt === "--help" || prompt === "-h") return { mode: "help" as const };
-  if (positional.length > 3) throw new Error('Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId] [--profile profile-name]');
+  if (positional.length > 3) throw new Error('Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId]');
   if (prompt.startsWith("-")) throw new Error(`Unknown option: ${prompt}. Use --help.`);
   if (!prompt.trim() || prompt.length > 4000) throw new Error("prompt must contain 1-4000 characters.");
   if (sessionId !== undefined && !/^[a-zA-Z0-9_-]{33,256}$/.test(sessionId)) {

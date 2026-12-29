@@ -81,10 +81,10 @@ may answer them directly.
 Participants run `aws configure sso --profile clippy-sandbox` once (session name
 `luminis`, start URL `https://luminis.awsapps.com/start`, SSO Region `eu-west-1`, account
 `aws-amsterdam-sandbox`, default role, client Region `eu-west-1`). Then, in every terminal window, they select the profile once with the `AWS_PROFILE` environment
-variable, so no command needs `--profile` (macOS, Linux and Git Bash: `export AWS_PROFILE=clippy-sandbox`;
+variable (macOS, Linux and Git Bash: `export AWS_PROFILE=clippy-sandbox`;
 Windows PowerShell: `$env:AWS_PROFILE = "clippy-sandbox"`; Windows cmd: `set AWS_PROFILE=clippy-sandbox`).
-The variable only lives in that terminal window, so a new window needs it again. `--profile <name>`
-still works and overrides it for one command. When the SSO session has expired:
+The variable only lives in that terminal window, so a new window needs it again. When the SSO
+session has expired:
 
 ```shell
 aws sso login
@@ -116,8 +116,7 @@ resources with `Project=AgentCoreTraining` and `StackName=<stackName>`.
 | `npm run evaluate` | Run the test set against the deployed agent and score it with AgentCore Evaluations (5-10 minutes, billable) |
 
 Every command builds first. Keep the extra `--` so npm forwards arguments, for example
-`npm run invoke -- "Hallo"`. With `AWS_PROFILE` set (see Logging in) no `--profile` is needed; add
-`--profile profile-name` to override it for one command.
+`npm run invoke -- "Hallo"`. The AWS profile comes from `AWS_PROFILE` (see Logging in).
 The Runtime endpoint is an IAM-authenticated API, not a website.
 
 ### Switching assignments
