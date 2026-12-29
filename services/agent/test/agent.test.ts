@@ -111,7 +111,9 @@ test("Memory failures are not reported as solved", async () => {
     async recallsAgreement() { return false; },
     async rememberAgreement() { throw new Error("Memory AccessDenied"); },
   };
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Memory AccessDenied/);
+  const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((result as { error?: string }).error), /Memory AccessDenied/);
+  assert.equal("resolution" in result, false);
 });
 
 test("a rejected change is returned to the model and Clippy's answer is passed on unchecked", async () => {
@@ -146,7 +148,8 @@ test("failed taskboard calls are logged with their error", async () => {
   const logged: string[] = [];
   const log = mock.method(console, "log", (line: string) => { logged.push(line); });
   try {
-    await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Gateway HTTP 403/);
+    const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+    assert.match(String((result as { error?: string }).error), /Gateway HTTP 403/);
   } finally {
     log.mock.restore();
   }

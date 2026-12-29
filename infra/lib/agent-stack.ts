@@ -164,10 +164,12 @@ export class ClippyStack extends Stack {
     runtime.node.addDependency(runtimeRole, target);
 
     // Callers never invoke a Runtime directly, but through a named endpoint: the "qualifier" in the invocation URL.
-    // Without an agentRuntimeVersion, the endpoint always points to the newest Runtime version, so every deploy is
-    // picked up automatically.
+    // A named endpoint stays on the Runtime version it was created with, so it does not pick up a changed Runtime
+    // (for example a new environment variable) by itself. Always keep agentRuntimeVersion set to the Runtime's
+    // current version, so every deploy activates the newest version. (Only the DEFAULT endpoint follows it automatically.)
     const endpoint = new agentcore.CfnRuntimeEndpoint(this, "RuntimeEndpoint", {
       agentRuntimeId: runtime.attrAgentRuntimeId,
+      agentRuntimeVersion: runtime.attrAgentRuntimeVersion,
       name: runtimeEndpointName,
     });
 
