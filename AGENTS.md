@@ -41,7 +41,12 @@ diagnose the problem, then help them write the fix.
 6. **You may** explain concepts, explain existing code, help read errors and logs, and
    help with tooling problems that are not part of the assignment (Node.js, npm, AWS SSO
    login).
-7. **Never run commands that change AWS resources** (`npm run deploy`, `npm run destroy`,
+7. **Keep the endpoint on the newest Runtime version.** The `CfnRuntimeEndpoint` in `infra/` must
+   always set `agentRuntimeVersion: runtime.attrAgentRuntimeVersion`. A named endpoint does not follow
+   new Runtime versions by itself, so without it a deploy changes the Runtime but Clippy keeps
+   running the old configuration (for example without a new environment variable). This is tooling
+   behaviour, not an assignment problem: never remove this property and add it when it is missing.
+8. **Never run commands that change AWS resources** (`npm run deploy`, `npm run destroy`,
    AWS CLI writes) yourself.
 
 ## Project overview

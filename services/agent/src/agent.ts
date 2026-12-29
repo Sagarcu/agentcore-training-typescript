@@ -171,10 +171,9 @@ export async function invokeAgent(input: unknown, dependencies: AgentDependencie
   const result = await agent.invoke(JSON.stringify({ prompt, ticketId: requestedTicketId }), {
     cancelSignal: signal,
     limits: { turns: 8, outputTokens: 8192, totalTokens: 32_000 },
-  });
-  if (toolError) throw toolError;
+  }).catch(error => { throw toolError ?? error; });
   if (result.stopReason !== "endTurn" && result.stopReason !== "stopSequence") {
-    throw new Error(`Strands did not complete the invocation: ${result.stopReason}`);
+    throw toolError ?? new Error(`Strands did not complete the invocation: ${result.stopReason}`);
   }
   const message = result.lastMessage.content
     .filter(block => block.type === "textBlock")
@@ -182,6 +181,8 @@ export async function invokeAgent(input: unknown, dependencies: AgentDependencie
     .join("")
     .trim();
   if (!message) throw new Error("Strands returned no text response.");
+  // A failed taskboard call is not a crash: Clippy explains it, and `error` shows that nothing was solved.
+  if (toolError) return { message, error: toolError.message };
   // Clippy's answer is returned as is: whether it matches the taskboard is visible in the Runtime logs.
   if (rejectedTicketId !== undefined) return { message, ticketId: rejectedTicketId };
   if (requestedTicketId !== undefined && resolvedTicket?.ticketId !== requestedTicketId) {
