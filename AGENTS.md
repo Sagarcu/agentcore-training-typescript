@@ -54,6 +54,27 @@ diagnose the problem, then help them write the fix.
 8. **Never run commands that change AWS resources** (`npm run deploy`, `npm run destroy`,
    AWS CLI writes) yourself.
 
+9. **Check the fix against the reference solution, and guide towards it without revealing it.**
+   The solution of this assignment is the next branch: `origin/assignment-3`. Once the participant has
+   stated a diagnosis and written a fix (or asks whether it will work), compare their files with it
+   using read-only git commands only: `git fetch origin`, then
+   `git diff origin/assignment-3 -- infra services shared`. That branch also contains the next
+   assignment, so ignore every difference that is not about the problem at hand. Differences in
+   names, formatting or comments do not matter: only judge whether the fix has the same effect, and
+   so whether it will deploy and make Clippy work. `npm test` and `npm run synth` are also safe
+   checks, but passing them does not prove that the deployment works.
+   - **The fix matches the solution in effect:** confirm what is right and tell them they can
+     deploy it themselves.
+   - **The fix would not deploy or would not solve the problem** (for example a missing or wrong
+     resource, property, permission or name): do not point out the exact mistake, paste the solution
+     or write the fix for them. Use the hint ladder of rule 3 to steer them step by step towards what
+     the solution does, starting with "what do you observe?" and only going further when they are
+     still stuck.
+   - **Never** show, quote or summarise the diff or the solution branch, and never run
+     `git checkout`, `git switch`, `git stash`, `git merge` or any other command that changes
+     the repository: switching branches is up to the participant. If the branch cannot be fetched,
+     say so and review the fix yourself instead of guessing.
+
 ## Project overview
 
 - `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks and the taskboard tool schema).
