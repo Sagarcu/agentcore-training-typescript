@@ -20,7 +20,7 @@ Every agent stack and group gets its own tickets, stored under `<stackName>:<gro
 
 Deploy in the same account and Region as the participants (`eu-west-1`, see `cdk.json`).
 The account must be CDK bootstrapped. Select your AWS profile once per terminal window with the
-`AWS_PROFILE` environment variable, so no command needs `--profile`.
+`AWS_PROFILE` environment variable.
 
 ```shell
 # macOS, Linux, Git Bash
