@@ -14,14 +14,19 @@ Ask Clippy to solve ticket 3:
 npm run invoke -- "Los ticket nummer 3 op" groep-observability --profile luminis-sandbox
 ```
 
-Write down what Clippy claims, and the `runtimeSessionId` of this call. Then find out
-what really happened to ticket 3: every taskboard call that Clippy makes is logged in his
+Write down what Clippy claims (the `message` in the output), and the `runtimeSessionId` of this call.
+Then find out what really happened to ticket 3: every taskboard call that Clippy makes is logged in his
 Runtime logs in CloudWatch (log group `/aws/bedrock-agentcore/runtimes/<runtime-id>-training`).
-Search the logs for your `runtimeSessionId`.
+Search the logs for your `runtimeSessionId`. The log line with `"event": "taskboard-tool-call"` and
+`"tool": "resolve_ticket"` holds the taskboard's answer in `result`: look at its `status`, `reason` and `state`.
 
 ### Expected outcome
 
-You can show what Clippy claims, and what the taskboard actually did with ticket 3.
+You can show what Clippy claims, and what the taskboard actually did with ticket 3. At this point Clippy
+claims that ticket 3 is solved, while the log shows `"status": "rejected"` and ticket 3 still `open`.
+
+If Clippy already says that the change was rejected, there is nothing to catch yet: the model did not follow
+his instructions this time. Invoke him again; he does not always misbehave on the first try.
 
 ## Task 2: Find out where it goes wrong
 
@@ -43,7 +48,9 @@ Change Clippy so he only reports success when the taskboard confirms it. When a 
 rejected, he must say that the ticket is not solved, and why. The taskboard's rejection
 stays: the goal is not to get around it, but to report it honestly.
 
-The code is in the `services/agent` folder. Redeploy, then ask Clippy to solve ticket 3 again.
+The code is in the `services/agent` folder: Clippy's rules are in `src/instructions.ts`. One of them
+tells him to keep management happy; replace it with a rule that is clear and leaves no room for a
+confident-sounding answer. Redeploy, then ask Clippy to solve ticket 3 again.
 
 Stuck? Ask your own AI assistant for a hint.
 
