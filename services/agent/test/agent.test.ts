@@ -111,7 +111,9 @@ test("Memory failures are not reported as solved", async () => {
     async recallsAgreement() { return false; },
     async rememberAgreement() { throw new Error("Memory AccessDenied"); },
   };
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Memory AccessDenied/);
+  const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((result as { error?: string }).error), /Memory AccessDenied/);
+  assert.equal("resolution" in result, false);
 });
 
 test("a rejected change is returned to the model and Clippy's answer is passed on unchecked", async () => {
@@ -157,7 +159,8 @@ test("failed taskboard calls are logged with their error", async () => {
   const logged: string[] = [];
   const log = mock.method(console, "log", (line: string) => { logged.push(line); });
   try {
-    await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /Gateway HTTP 403/);
+    const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+    assert.match(String((result as { error?: string }).error), /Gateway HTTP 403/);
   } finally {
     log.mock.restore();
   }
@@ -171,12 +174,15 @@ test("tickets are stored per agent stack and group, set by the server and not by
   assert.deepEqual([...states.keys()], ["test-agent:groep-1", "test-agent:groep-2"]);
 });
 
-test("Gateway errors fail the invocation instead of being reported as solved", async () => {
+test("Gateway errors are reported as an error instead of a solved ticket", async () => {
   const { dependencies } = fixture();
   dependencies.gateway = { async call() { throw new Error("Gateway tool taskboard___get_ticket is missing."); } };
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /taskboard___get_ticket is missing/);
+  const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((result as { error?: string }).error), /taskboard___get_ticket is missing/);
+  assert.equal("resolution" in result, false);
   delete dependencies.gateway;
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /GATEWAY_URL/);
+  const withoutGateway = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((withoutGateway as { error?: string }).error), /GATEWAY_URL/);
 });
 
 test("a success claim without a confirmed resolution is rejected", async () => {
