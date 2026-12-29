@@ -74,3 +74,14 @@ Stuck? Ask your own AI assistant for a hint.
   "message": "ik heb je bericht ontvangen, en ik kan aan het werk!"
 }
 ```
+
+## Done? Go to the next assignment
+
+Run `git stash` before you switch branches. The next branch already contains the solution of this
+assignment, so your changes are not carried over, and without stashing `git checkout` can fail with
+conflicts. Then:
+
+```shell
+git stash
+git checkout assignment-2
+```
