@@ -8,8 +8,8 @@ This branch already contains the solution of assignment 1.
 ## Task 1: Let Clippy solve ticket 1
 
 ```shell
-npm run deploy -- --profile luminis-sandbox
-npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile luminis-sandbox
+npm run deploy
+npm run invoke -- "Los ticket nummer 1 op" groep-1
 ```
 
 Clippy cannot find the taskboard yet. Find out why and fix it in the `infra` folder.
