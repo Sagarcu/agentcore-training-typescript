@@ -65,12 +65,15 @@ test("tickets are stored per agent stack and group, set by the server and not by
   assert.deepEqual([...states.keys()], ["test-agent:groep-1", "test-agent:groep-2"]);
 });
 
-test("Gateway errors fail the invocation instead of being reported as solved", async () => {
+test("Gateway errors are reported as an error instead of a solved ticket", async () => {
   const { dependencies } = fixture();
   dependencies.gateway = { async call() { throw new Error("Gateway tool taskboard___get_ticket is missing."); } };
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /taskboard___get_ticket is missing/);
+  const result = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((result as { error?: string }).error), /taskboard___get_ticket is missing/);
+  assert.equal("resolution" in result, false);
   delete dependencies.gateway;
-  await assert.rejects(invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies), /GATEWAY_URL/);
+  const withoutGateway = await invokeAgent({ prompt: "ticket 1", actorId: "groep-1" }, dependencies);
+  assert.match(String((withoutGateway as { error?: string }).error), /GATEWAY_URL/);
 });
 
 test("a success claim without a confirmed resolution is rejected", async () => {
