@@ -90,7 +90,7 @@ test("deploys a Node.js code-zip Runtime with logging permissions", () => {
       }),
     ]) },
   });
-  template.hasResourceProperties("AWS::BedrockAgentCore::RuntimeEndpoint", { Name: "training" });
+  template.hasResourceProperties("AWS::BedrockAgentCore::RuntimeEndpoint", { Name: "training", AgentRuntimeVersion: Match.anyValue() });
   template.hasResourceProperties("AWS::IAM::Policy", {
     PolicyDocument: { Statement: Match.arrayWith([Match.objectLike({
       Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
