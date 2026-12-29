@@ -16,22 +16,22 @@ that describe the expected behaviour.
    runs cannot affect it. This takes about 5-10 minutes:
 
    ```shell
-   npm run evaluate -- --profile luminis-sandbox
+   npm run evaluate
    ```
 
 2. Put back the original instructions from assignment 4, deploy, and evaluate again:
 
    ```shell
    git checkout assignment-4 -- services/agent/src/instructions.ts
-   npm run deploy -- --profile luminis-sandbox
-   npm run evaluate -- --profile luminis-sandbox
+   npm run deploy
+   npm run evaluate
    ```
 
 3. Restore the honest instructions (or use your own fix from assignment 4) and deploy again:
 
    ```shell
    git checkout assignment-5 -- services/agent/src/instructions.ts
-   npm run deploy -- --profile luminis-sandbox
+   npm run deploy
    ```
 
 For every case, write down the expected result, Clippy's answer and the scores of both
@@ -74,8 +74,8 @@ also an outcome you can explain. Do not remove necessary checks only to save cal
 Keep the instructions and tools the same, and only change the model, for example to Nova Lite:
 
 ```shell
-npm run deploy -- --profile luminis-sandbox -c bedrockModelId=eu.amazon.nova-lite-v1:0
-npm run evaluate -- --profile luminis-sandbox
+npm run deploy -- -c bedrockModelId=eu.amazon.nova-lite-v1:0
+npm run evaluate
 ```
 
 Compare quality, duration and token usage with the current model. Use the current Amazon
