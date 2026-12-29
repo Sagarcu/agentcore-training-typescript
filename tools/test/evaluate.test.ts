@@ -18,7 +18,7 @@ test("every case is evaluated for its own session against its assertions and exp
   const source = evaluationSource(runtimeArn);
   for (const testCase of evaluationCases) {
     const request = batchEvaluationRequest(testCase, "session-1", source);
-    assert.equal(request.batchEvaluationName, `clippy_mathieu_test_${testCase.id}`);
+    assert.match(request.batchEvaluationName ?? "", new RegExp(`^clippy_mathieu_test_${testCase.id}_\\d+$`));
     assert.deepEqual(request.dataSourceConfig?.cloudWatchLogs?.filterConfig?.sessionIds, ["session-1"]);
     const metadata = request.evaluationMetadata?.sessionMetadata?.[0];
     assert.equal(metadata?.testScenarioId, testCase.id);
