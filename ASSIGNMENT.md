@@ -23,8 +23,8 @@ When asked, enter:
 - **Default client Region:** `eu-west-1`
 - **Default output format:** press Enter
 
-Tell your terminal to use this profile, so you do not have to add `--profile` to every command. Do this in
-every new terminal window:
+Tell your terminal to use this profile with the `AWS_PROFILE` environment variable. Do this in every
+new terminal window:
 
 ```shell
 # macOS, Linux, Git Bash
