@@ -77,7 +77,7 @@ diagnose the problem, then help them write the fix.
 
 ## Project overview
 
-- `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks and the taskboard tool schema).
+- `infra/` – AWS CDK: `bin/app.ts` (entry point) and `lib/` (stacks).
 - `services/agent/` – Clippy, the Strands agent, and the HTTP server that AgentCore Runtime runs.
 - The shared taskboard (a Lambda with DynamoDB) is not in this repository branch: the instructor
   deploys it once from the `taskboard` branch. Participants only connect to it through their
