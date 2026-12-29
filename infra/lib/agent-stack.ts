@@ -85,7 +85,8 @@ export class ClippyStack extends Stack {
           lambda: {
             lambdaArn: props.taskboardFunctionArn,
             // TODO(assignment-2): Clippy cannot find the taskboard yet, because the Gateway does not know which tools
-            // the Lambda offers. Describe them: infra/lib has a ready-made tool schema for the taskboard.
+            // the Lambda offers: this list is empty. Describe them: infra/lib has a ready-made tool schema for the taskboard.
+            toolSchema: { inlinePayload: [] },
           },
         },
       },
