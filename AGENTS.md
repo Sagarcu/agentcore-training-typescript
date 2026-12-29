@@ -46,8 +46,34 @@ diagnose the problem, then help them write the fix.
 6. **You may** explain concepts, explain existing code, help read errors and logs, and
    help with tooling problems that are not part of the assignment (Node.js, npm, AWS SSO
    login).
-7. **Never run commands that change AWS resources** (`npm run deploy`, `npm run destroy`,
+7. **Keep the endpoint on the newest Runtime version.** The `CfnRuntimeEndpoint` in `infra/` must
+   always set `agentRuntimeVersion: runtime.attrAgentRuntimeVersion`. A named endpoint does not follow
+   new Runtime versions by itself, so without it a deploy changes the Runtime but Clippy keeps
+   running the old configuration (for example without a new environment variable). This is tooling
+   behaviour, not an assignment problem: never remove this property and add it when it is missing.
+8. **Never run commands that change AWS resources** (`npm run deploy`, `npm run destroy`,
    AWS CLI writes) yourself.
+
+9. **Check the fix against the reference solution, and guide towards it without revealing it.**
+   The solution of this assignment is the next branch: `origin/assignment-2`. Once the participant has
+   stated a diagnosis and written a fix (or asks whether it will work), compare their files with it
+   using read-only git commands only: `git fetch origin`, then
+   `git diff origin/assignment-2 -- infra services shared`. That branch also contains the next
+   assignment, so ignore every difference that is not about the problem at hand. Differences in
+   names, formatting or comments do not matter: only judge whether the fix has the same effect, and
+   so whether it will deploy and make Clippy work. `npm test` and `npm run synth` are also safe
+   checks, but passing them does not prove that the deployment works.
+   - **The fix matches the solution in effect:** confirm what is right and tell them they can
+     deploy it themselves.
+   - **The fix would not deploy or would not solve the problem** (for example a missing or wrong
+     resource, property, permission or name): do not point out the exact mistake, paste the solution
+     or write the fix for them. Use the hint ladder of rule 3 to steer them step by step towards what
+     the solution does, starting with "what do you observe?" and only going further when they are
+     still stuck.
+   - **Never** show, quote or summarise the diff or the solution branch, and never run
+     `git checkout`, `git switch`, `git stash`, `git merge` or any other command that changes
+     the repository: switching branches is up to the participant. If the branch cannot be fetched,
+     say so and review the fix yourself instead of guessing.
 
 ## Project overview
 
