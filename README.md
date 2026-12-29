@@ -19,11 +19,23 @@ Every agent stack and group gets its own tickets, stored under `<stackName>:<gro
 ## Deploy once, before the training
 
 Deploy in the same account and Region as the participants (`eu-west-1`, see `cdk.json`).
-The account must be CDK bootstrapped.
+The account must be CDK bootstrapped. Select your AWS profile once per terminal window with the
+`AWS_PROFILE` environment variable, so no command needs `--profile`.
+
+```shell
+# macOS, Linux, Git Bash
+export AWS_PROFILE=clippy-sandbox
+
+# Windows PowerShell
+$env:AWS_PROFILE = "clippy-sandbox"
+
+# Windows cmd
+set AWS_PROFILE=clippy-sandbox
+```
 
 ```shell
 npm ci
-npm run deploy -- --profile luminis-sandbox
+npm run deploy
 ```
 
 This creates the stack `agentcore-training-taskboard`, which exports the Lambda ARN as
@@ -45,7 +57,7 @@ Delete all participant agent stacks first: CloudFormation refuses to delete this
 an agent stack still imports its export. Then:
 
 ```shell
-npm run destroy -- --profile luminis-sandbox
+npm run destroy
 ```
 
 This deletes all ticket data.
