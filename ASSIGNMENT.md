@@ -10,8 +10,8 @@ This branch already contains the solution of assignment 2.
 Use a new group name, so you start with fresh tickets. Solve ticket 1 first, then ticket 2:
 
 ```shell
-npm run invoke -- "Los ticket nummer 1 op" groep-memory --profile luminis-sandbox
-npm run invoke -- "Los ticket nummer 2 op" groep-memory --profile luminis-sandbox
+npm run invoke -- "Los ticket nummer 1 op" groep-memory
+npm run invoke -- "Los ticket nummer 2 op" groep-memory
 ```
 
 For ticket 2, Clippy upgrades to Java 25 and breaks ticket 1 again: he forgot what he

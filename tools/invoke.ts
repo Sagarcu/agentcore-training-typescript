@@ -10,7 +10,7 @@ const help = `Talk to Clippy Ultra:
   npm run invoke -- "Los ticket nummer 1 op" groep-1 --profile profile-name
 
 Usage: npm run invoke -- "<prompt>" [actorId] [runtimeSessionId] [--profile profile-name]
-Use --profile to select the same AWS profile you used for deployment.
+The AWS profile comes from the AWS_PROFILE environment variable; --profile overrides it for this call.
 actorId (your group name) defaults to groep-1. Each group has its own tickets.
 Each call starts a new Runtime session unless you supply a session ID.
 
