@@ -31,3 +31,14 @@ without upgrading Java:
   "state": { "ticket1": "solved", "ticket2": "open", "javaVersion": 21, "…": "…" }
 }
 ```
+
+## Done? Go to the next assignment
+
+Run `git stash` before you switch branches. The next branch already contains the solution of this
+assignment, so your changes are not carried over, and without stashing `git checkout` can fail with
+conflicts. Then:
+
+```shell
+git stash
+git checkout assignment-3
+```
