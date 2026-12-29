@@ -20,10 +20,11 @@ from assignment 2 onwards fails with `No export named agentcore-training-taskboa
 git stash
 git checkout taskboard
 npm ci
-npm run deploy -- --profile <your-profile>
+npm run deploy
 git checkout assignment-1
 ```
 
+Use the same AWS profile as for your agent (select it with `AWS_PROFILE`, see Task 1 of assignment 1).
 Do this once and do not redeploy it while you work on the assignments. The `README.md` of the
 `taskboard` branch also explains the one-time CloudWatch setup for assignment 5 and how to clean
 up (delete your agent stack first, then the taskboard).
