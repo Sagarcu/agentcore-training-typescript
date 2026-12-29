@@ -9,7 +9,7 @@ const help = `Talk to Clippy Ultra:
   npm run invoke -- "Hallo Clippy" --profile profile-name
 
 Usage: npm run invoke -- "<prompt>" [runtimeSessionId] [--profile profile-name]
-Use --profile to select the same AWS profile you used for deployment.
+The AWS profile comes from the AWS_PROFILE environment variable; --profile overrides it for this call.
 Each call starts a new Runtime session unless you supply a session ID.
 
 Deploy your agent first: npm run deploy

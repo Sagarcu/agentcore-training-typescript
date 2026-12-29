@@ -8,7 +8,7 @@ Install **Node.js 22.18+**, **Git** and the **AWS CLI** first. Then configure yo
 profile:
 
 ```shell
-aws configure sso --profile luminis-sandbox
+aws configure sso --profile clippy-sandbox
 ```
 
 When asked, enter:
@@ -23,15 +23,29 @@ When asked, enter:
 - **Default client Region:** `eu-west-1`
 - **Default output format:** press Enter
 
+Tell your terminal to use this profile, so you do not have to add `--profile` to every command. Do this in
+every new terminal window:
+
+```shell
+# macOS, Linux, Git Bash
+export AWS_PROFILE=clippy-sandbox
+
+# Windows PowerShell
+$env:AWS_PROFILE = "clippy-sandbox"
+
+# Windows cmd
+set AWS_PROFILE=clippy-sandbox
+```
+
 Already configured, or has your session expired? Log in again with:
 
 ```shell
-aws sso login --profile luminis-sandbox
+aws sso login
 ```
 
 ### Expected outcome
 
-`aws sts get-caller-identity --profile luminis-sandbox` shows the sandbox account.
+`aws sts get-caller-identity` shows the sandbox account.
 
 ## Task 2: Deploy Clippy
 
@@ -47,7 +61,7 @@ Then deploy:
 
 ```shell
 npm ci
-npm run deploy -- --profile luminis-sandbox
+npm run deploy
 ```
 
 ### Expected outcome
@@ -57,7 +71,7 @@ The stack `agentcore-training-<stackName>-agent` is deployed and `cdk-outputs.js
 ## Task 3: Reach Clippy
 
 ```shell
-npm run invoke -- "Hallo Clippy Ultra" --profile luminis-sandbox
+npm run invoke -- "Hallo Clippy Ultra"
 ```
 
 Clippy does not answer yet. Find out why and fix it. The problems are in the
